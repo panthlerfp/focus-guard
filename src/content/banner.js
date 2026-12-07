@@ -3,7 +3,7 @@
  *   1. Schaltet das Ausblenden von Feeds ein (über ein Attribut am <html>-Element,
  *      die eigentlichen Regeln stehen in youtube.css / reddit.css).
  *   2. Zeigt während einer Freigabe einen Countdown oben rechts an.
- *   3. Auf YouTube-Videos: Knopf "📌 Doku für heute", der das Video für den
+ *   3. Auf YouTube-Videos: Knopf "Als Lernvideo freigeben", der das Video für den
  *      ganzen Tag freischaltet.
  */
 (function () {
@@ -52,15 +52,15 @@
     banner.replaceChildren();
     banner.classList.remove("fg-urgent");
 
-    if (pinned) banner.append(el("span", "fg-pinned", "📌 Doku – heute freigeschaltet"));
+    if (pinned) banner.append(el("span", "fg-pinned", "Lernvideo · heute freigegeben"));
 
     if (grant) {
       const time = el("span", "fg-time");
       banner.append(time, el("span", "fg-purpose", grant.purpose));
 
       if (videoId && !pinned) {
-        const pin = el("button", "", "📌 Doku für heute");
-        pin.title = "Dieses Video bleibt heute offen, auch nach Ablauf des Timers";
+        const pin = el("button", "", "Als Lernvideo freigeben");
+        pin.title = "Dieses Video bleibt bis Tagesende erreichbar, auch nach Ablauf der Freigabe";
         pin.addEventListener("click", async () => {
           const title = document.title.replace(/\s*-\s*YouTube$/, "");
           const res = await browser.runtime.sendMessage({ type: "dayPass", videoId, title });
@@ -81,7 +81,7 @@
           return;
         }
         const s = Math.ceil(left / 1000);
-        time.textContent = "⏳ " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+        time.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
         banner.classList.toggle("fg-urgent", s <= 60);
       };
       tick();

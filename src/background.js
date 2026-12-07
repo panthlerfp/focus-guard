@@ -92,13 +92,13 @@ async function grantAccess({ group, minutes, purpose }) {
   const { settings, state } = await load();
   const now = Date.now();
 
-  if (FG.modeOf(group, settings) !== "gate") return { ok: false, error: "Für diese Seite gibt es keine Freigaben." };
-  if (!settings.durations.includes(minutes)) return { ok: false, error: "Diese Dauer ist nicht erlaubt." };
-  if (!purpose || !purpose.trim()) return { ok: false, error: "Bitte gib einen Zweck an." };
+  if (FG.modeOf(group, settings) !== "gate") return { ok: false, error: "Für diese Website sind keine Freigaben vorgesehen." };
+  if (!settings.durations.includes(minutes)) return { ok: false, error: "Diese Dauer ist nicht verfügbar." };
+  if (!purpose || !purpose.trim()) return { ok: false, error: "Bitte einen Zweck angeben." };
 
   const info = FG.gateInfo(group, settings, state, now);
-  if (info.limitReached) return { ok: false, error: "Tageslimit erreicht." };
-  if (info.cooldownLeftMs > 0) return { ok: false, error: "Abklingzeit läuft noch." };
+  if (info.limitReached) return { ok: false, error: "Das Tageslimit ist erreicht." };
+  if (info.cooldownLeftMs > 0) return { ok: false, error: "Die Pause zwischen zwei Freigaben ist noch nicht abgelaufen." };
 
   const until = now + minutes * 60000;
   state.grants[group] = { since: now, until, minutes, purpose: purpose.trim() };
@@ -134,17 +134,17 @@ async function addDayPass({ videoId, title }) {
   const { settings, state } = await load();
   const now = Date.now();
 
-  if (!videoId || !/^[\w-]{6,20}$/.test(videoId)) return { ok: false, error: "Kein gültiges Video." };
+  if (!videoId || !/^[\w-]{6,20}$/.test(videoId)) return { ok: false, error: "Kein gültiges Video erkannt." };
   const mode = settings.modes.youtube;
-  if (mode === "block" || mode === "off") return { ok: false, error: "Für YouTube gibt es gerade keine Doku-Freigaben." };
+  if (mode === "block" || mode === "off") return { ok: false, error: "Für YouTube sind derzeit keine Lernvideo-Freigaben vorgesehen." };
 
   const info = FG.gateInfo("youtube", settings, state, now);
   const today = FG.todayKey(now);
   const already = state.dayPasses.some((p) => p.videoId === videoId && p.day === today);
   if (!already) {
-    if (info.passLimitReached) return { ok: false, error: "Heute sind schon alle Doku-Freigaben verbraucht." };
+    if (info.passLimitReached) return { ok: false, error: "Das Tageskontingent für Lernvideos ist ausgeschöpft." };
     state.dayPasses.push({ videoId, title: (title || "").slice(0, 120), day: today, at: now });
-    state.log.push({ at: now, group: "youtube", minutes: 0, purpose: "📌 Doku: " + (title || videoId), dayPass: true });
+    state.log.push({ at: now, group: "youtube", minutes: 0, purpose: "Lernvideo: " + (title || videoId), dayPass: true });
   }
   // Alte Tagesfreigaben aufräumen
   state.dayPasses = state.dayPasses.filter((p) => p.day === today);
@@ -181,8 +181,8 @@ async function requestSettings(newSettings) {
 async function confirmPending() {
   const { state } = await load();
   const p = state.pending;
-  if (!p) return { ok: false, error: "Kein offener Antrag." };
-  if (Date.now() < p.requestedAt + FG.UNLOCK_DELAY_MS) return { ok: false, error: "Die 24 Stunden sind noch nicht um." };
+  if (!p) return { ok: false, error: "Es liegt keine offene Anfrage vor." };
+  if (Date.now() < p.requestedAt + FG.UNLOCK_DELAY_MS) return { ok: false, error: "Die Wartezeit von 24 Stunden ist noch nicht abgelaufen." };
   state.pending = null;
   await saveState(state);
   await saveSettings(p.settings);

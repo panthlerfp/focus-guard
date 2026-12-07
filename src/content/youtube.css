@@ -12,7 +12,7 @@ html[data-focusguard="on"] ytd-browse[page-subtype="home"] ytd-rich-grid-rendere
   display: none !important;
 }
 html[data-focusguard="on"] ytd-browse[page-subtype="home"]::before {
-  content: "Feed ausgeblendet. Nutze die Suche oben. 🔍";
+  content: "Empfehlungen ausgeblendet. Nutze die Suche, um gezielt Inhalte zu finden.";
   display: block;
   padding: 80px 24px;
   text-align: center;

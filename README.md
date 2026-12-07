@@ -1,48 +1,52 @@
-# 🛡️ Focus Guard
+# Focus Guard
 
-Ein Firefox-Add-on gegen Doomscrolling. Es sperrt Konsum-Seiten nicht stumpf, sondern lässt dich
-**kurz und bewusst** rein, wenn du sie wirklich brauchst, zum Beispiel für eine Doku für die Schule.
+Focus Guard ist ein Firefox-Add-on, das ablenkende Websites gezielt einschränkt. Statt sie vollständig zu
+blockieren, ermöglicht es einen **kurzen, bewussten Zugriff**, wenn er tatsächlich gebraucht wird, etwa für ein
+Lernvideo.
 
-## Was es kann
+## Funktionen
 
-Jede Seite bekommt einen von vier Modi:
+Jede Website erhält einen von vier Modi:
 
-| Modus | Was passiert |
+| Modus | Verhalten |
 | --- | --- |
-| **Zweck & Timer** | Sperrseite: Du wählst einen Zweck und eine Dauer (3 oder 5 min), dann läuft oben rechts ein Countdown. Danach wird wieder gesperrt. |
-| **Nur direkte Links** | Einzelne Beiträge, Videos oder Nachrichten per Link gehen. Startseite, Feeds, Reels, Explore bleiben zu. |
+| **Zweck & Timer** | Eine Sperrseite fragt nach Zweck und Dauer (z. B. 3 oder 5 Minuten). Während der Freigabe zeigt ein Countdown die verbleibende Zeit, danach wird die Website wieder gesperrt. |
+| **Nur direkte Links** | Einzelne Beiträge, Videos und Nachrichten sind per Link erreichbar. Startseiten, Feeds, Reels und Explore bleiben gesperrt. |
 | **Komplett gesperrt** | Kein Zugriff. |
-| **Nicht eingeschränkt** | Keine Sperre (nur die Abendsperre gilt). |
+| **Nicht eingeschränkt** | Keine Einschränkung, nur die Abendruhe gilt. |
 
-Standard: **YouTube, Discord** = Zweck & Timer · **Reddit, Instagram, TikTok** = Nur direkte Links · **Twitch** = Komplett gesperrt.
-Über **„+ Hinzufügen“** in den Einstellungen kannst du beliebige weitere Seiten mit einem dieser Modi eintragen.
+Standardeinstellung: **YouTube, Discord** mit Zweck & Timer, **Reddit, Instagram, TikTok** nur direkte Links,
+**Twitch** komplett gesperrt. Weitere Websites lassen sich in den Einstellungen über **„Hinzufügen“** mit einem
+beliebigen Modus ergänzen.
 
-### 📚 Doku-Modus (YouTube)
+### Lernvideos (YouTube)
 
-Für lange Videos, die du für die Schule brauchst: Ein einzelnes Video lässt sich **für den ganzen Tag** freischalten.
-Du kannst pausieren, Notizen machen und auch nach einem Absturz, Strom- oder Internetausfall weiterschauen.
-Andere Videos und Vorschläge bleiben gesperrt. Standard: höchstens 3 Doku-Videos pro Tag.
-Die Freigabe gilt auch während der Abendsperre.
+Für längere Videos, etwa Dokumentationen für die Schule, lässt sich ein einzelnes Video **bis zum Ende des Tages**
+freigeben. Es kann pausiert und auch nach einem Absturz, Strom- oder Internetausfall weiter angesehen werden.
+Alle anderen Videos und Empfehlungen bleiben gesperrt. Standardmäßig sind drei Lernvideos pro Tag möglich.
+Die Freigabe gilt auch während der Abendruhe.
 
-- **Du hast den Link schon:** Link öffnen → auf der Sperrseite „Dieses Video für heute freischalten“.
-- **Du musst erst suchen:** Kurz mit Zweck & Timer freischalten, Video suchen und öffnen, dann oben rechts
-  auf **„📌 Doku für heute“** klicken. Der Timer endet damit, nur dieses Video bleibt offen.
+- **Link bereits vorhanden:** Link öffnen und auf der Sperrseite „Video für heute freigeben“ wählen.
+- **Video muss erst gesucht werden:** Zugriff kurz über Zweck & Timer freigeben, das Video öffnen und oben rechts
+  **„Als Lernvideo freigeben“** wählen. Die zeitlich begrenzte Freigabe endet damit, nur dieses Video bleibt erreichbar.
 
-Außerdem:
+### Weitere Funktionen
 
-- **Feeds ausblenden, immer** (auch während einer Freigabe): YouTube-Startseite, Vorschläge neben dem Video,
-  Endbildschirm, Shorts und Autoplay. Bei Reddit die Seitenleiste mit Vorschlägen.
-  Die Suche und einzelne Videos/Beiträge funktionieren weiter. `youtube.com/shorts/…` wird als normales Video geöffnet.
-- **Abendsperre:** Sonntag bis Freitag ab 20:00 bis 06:00 am nächsten Morgen sind alle Webseiten gesperrt, außer deinen Schul-Tools.
-- **Reibung:** 10 Sekunden warten auf der Sperrseite, 10 Minuten Abklingzeit zwischen zwei Freigaben, höchstens 6 Freigaben pro Seite und Tag.
-- **Statistik:** Wie oft und wofür du heute und in den letzten 7 Tagen freigeschaltet hast.
-- **Einstellungen:** Alles oben lässt sich anpassen (Klick auf das Schild-Symbol in der Symbolleiste).
-- **Lockern nur mit 24 h Wartezeit:** Strenger machen gilt sofort. Lockern (Seite freigeben, Abendsperre kürzen,
-  Schul-Tool hinzufügen, Add-on ausschalten …) wird als Antrag gespeichert. Erst nach 24 Stunden kannst du ihn
-  bestätigen, indem du „ich will das wirklich“ eintippst.
+- **Empfehlungen ausblenden**, auch während einer Freigabe: YouTube-Startseite, Videovorschläge, Endbildschirm,
+  Shorts und Autoplay sowie die Vorschlagsleiste auf Reddit. Suche und einzelne Inhalte bleiben nutzbar.
+  `youtube.com/shorts/…` wird als reguläres Video geöffnet.
+- **Abendruhe:** Sonntag bis Freitag von 20:00 bis 06:00 Uhr sind alle Websites gesperrt, ausgenommen hinterlegte
+  Lernplattformen.
+- **Bewusste Hürden:** 10 Sekunden Wartezeit vor jeder Freigabe, 10 Minuten Pause zwischen zwei Freigaben und
+  höchstens sechs Freigaben pro Website und Tag.
+- **Statistik:** Übersicht über Anzahl, Dauer und Zweck der Freigaben von heute und den letzten sieben Tagen.
+- **Darstellung:** Hell, Dunkel oder automatisch nach Systemeinstellung, umschaltbar oben in den Einstellungen.
+- **Lockerungen mit 24 Stunden Verzögerung:** Strengere Einstellungen gelten sofort. Lockerungen, etwa eine Website
+  freigeben, die Abendruhe verkürzen, eine Lernplattform ergänzen oder das Add-on deaktivieren, werden als Anfrage
+  gespeichert und können erst nach 24 Stunden durch Eingabe von „ich will das wirklich“ bestätigt werden.
 
-> **Ehrlicher Hinweis:** Kein Add-on ist ein Tresor. Man kann es in `about:addons` entfernen.
-> Die 24 Stunden sind Reibung für schwache Momente, keine Mauer.
+> **Hinweis:** Ein Add-on bietet keinen vollständigen Schutz, es lässt sich über `about:addons` entfernen.
+> Die Wartezeit soll impulsive Entscheidungen verhindern, nicht jede Umgehung unmöglich machen.
 
 ## Installieren
 
@@ -73,21 +77,22 @@ Bei einer neuen Version vorher in `manifest.json` die `version` erhöhen (z.B. `
 
 ### Nach dem Installieren
 
-- **Zugriff erlauben:** Falls die Einstellungsseite „Berechtigung fehlt“ zeigt, auf „Zugriff erlauben“ klicken.
+- **Zugriff erteilen:** Falls die Einstellungsseite „Berechtigung erforderlich“ anzeigt, auf „Zugriff erteilen“ klicken.
   Ohne Zugriff auf alle Seiten kann nichts gesperrt werden.
 - **Private Fenster:** Unter `about:addons` → Focus Guard → „In privaten Fenstern ausführen“ auf **Erlauben** stellen.
   Sonst ist ein privates Fenster ein Schlupfloch.
-- **Schul-Tools eintragen**, damit sie abends erreichbar bleiben (z.B. `moodle.de`, `office.com`).
+- **Lernplattformen eintragen**, damit sie während der Abendruhe erreichbar bleiben (z. B. `moodle.de`, `office.com`).
 
 ## Wie der Code aufgebaut ist
 
 ```
 manifest.json            Steckbrief des Add-ons: Name, Rechte, welche Dateien wo laufen
+src/shared/theme.js      Umschalter Hell/Dunkel
 src/shared/rules.js      Die Regeln: Darf diese URL gerade auf? Lockert diese Änderung?
 src/background.js        Läuft im Hintergrund, leitet gesperrte Seiten um, verwaltet Freigaben
 src/blocked/             Die Sperrseite (Zweck + Dauer wählen)
 src/options/             Die Einstellungsseite
-src/content/             Läuft direkt auf den Seiten: Feeds ausblenden, Countdown und Doku-Knopf anzeigen
+src/content/             Läuft direkt auf den Seiten: Feeds ausblenden, Countdown und Lernvideo-Schaltfläche anzeigen
 tests/rules.test.js      Tests für rules.js
 ```
 

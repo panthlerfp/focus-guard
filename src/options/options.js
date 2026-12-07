@@ -74,15 +74,16 @@ function addSiteRow(key, label, mode, custom) {
   if (custom) {
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.textContent = "✕";
-    remove.title = "Entfernen (lockert die Sperre, gilt erst nach 24 h)";
+    remove.textContent = "Entfernen";
+    remove.title = "Lockert die Einschränkung und wird erst nach 24 Stunden wirksam";
     remove.addEventListener("click", () => row.remove());
     cell.append(remove);
   }
 }
 
 function showStatus(s) {
-  $("statusLine").textContent = s.enabled ? "✅ Aktiv" : "⏸️ Ausgeschaltet";
+  $("statusLine").textContent = s.enabled ? "Aktiv" : "Deaktiviert";
+  $("statusLine").classList.toggle("on", s.enabled);
   $("disableArea").hidden = !s.enabled;
   $("enableArea").hidden = s.enabled;
 }
@@ -106,7 +107,7 @@ function showPending(pending) {
     if (left > 0) {
       const h = Math.floor(left / 3600000);
       const m = Math.floor((left % 3600000) / 60000);
-      $("pendingWait").textContent = `Noch ${h} h ${m} min warten (bis ${new Date(due).toLocaleString("de-DE")}).`;
+      $("pendingWait").textContent = `Wirksam frühestens am ${new Date(due).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} Uhr (in ${h} h ${m} min).`;
       $("pendingConfirm").hidden = true;
     } else {
       $("pendingWait").textContent = "";
@@ -127,11 +128,11 @@ function showStats(log) {
       ? todayEntries.map((e) => {
           const li = document.createElement("li");
           const time = new Date(e.at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-          const length = e.dayPass ? "ganzer Tag" : e.minutes + " min";
+          const length = e.dayPass ? "ganztägig" : e.minutes + " min";
           li.textContent = `${time} · ${FG.groupName(e.group)} · ${length} · ${e.purpose}`;
           return li;
         })
-      : [Object.assign(document.createElement("li"), { textContent: "Noch keine Freigaben heute. 👍" })])
+      : [Object.assign(document.createElement("li"), { textContent: "Heute noch keine Freigaben." })])
   );
 
   const table = $("statsWeek");
@@ -144,7 +145,7 @@ function showStats(log) {
     const minutes = entries.reduce((sum, e) => sum + e.minutes, 0);
     const row = table.insertRow();
     row.insertCell().textContent = day.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
-    row.insertCell().textContent = `${entries.length}× freigeschaltet`;
+    row.insertCell().textContent = `${entries.length} Freigaben`;
     row.insertCell().textContent = `${minutes} min`;
   }
 }
@@ -205,17 +206,17 @@ $("newMode").value = "block";
 $("addSite").addEventListener("click", () => {
   const domain = FG.normalizeDomain($("newDomain").value);
   if (!domain || !domain.includes(".")) {
-    $("saveMessage").textContent = "Bitte eine Domain wie netflix.com eingeben.";
+    $("saveMessage").textContent = "Bitte eine gültige Domain angeben, z. B. netflix.com.";
     return;
   }
   const exists = [...$("sites").rows].some((r) => r.dataset.key === domain) || FG.groupOf(domain, { customSites: [] });
   if (exists) {
-    $("saveMessage").textContent = domain + " ist schon in der Liste.";
+    $("saveMessage").textContent = domain + " ist bereits in der Liste.";
     return;
   }
   addSiteRow(domain, domain, $("newMode").value, true);
   $("newDomain").value = "";
-  $("saveMessage").textContent = "Hinzugefügt. Jetzt noch speichern.";
+  $("saveMessage").textContent = domain + " wurde hinzugefügt. Zum Übernehmen bitte speichern.";
 });
 $("newDomain").addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
@@ -227,9 +228,26 @@ $("newDomain").addEventListener("keydown", (e) => {
 async function submit(settings) {
   const res = await browser.runtime.sendMessage({ type: "saveSettings", settings });
   $("saveMessage").textContent = res.applied
-    ? "✅ Gespeichert."
-    : "⏳ Das lockert die Sperre. Als Antrag gespeichert, in 24 Stunden kannst du es bestätigen.";
-  await load();
+    ? "Einstellungen gespeichert."
+    : "Die Änderung lockert die Einschränkungen und wurde als Anfrage gespeichert. Sie kann in 24 Stunden bestätigt werden.";
+  await // Darstellung: System / Hell / Dunkel
+function markTheme() {
+  for (const b of document.querySelectorAll("[data-theme-choice]")) {
+    const active = b.dataset.themeChoice === Theme.get();
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-checked", active);
+  }
+}
+for (const b of document.querySelectorAll("[data-theme-choice]")) {
+  b.setAttribute("role", "radio");
+  b.addEventListener("click", () => {
+    Theme.set(b.dataset.themeChoice);
+    markTheme();
+  });
+}
+markTheme();
+
+load();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -252,19 +270,70 @@ $("confirmText").addEventListener("input", (e) => {
 
 $("confirmPending").addEventListener("click", async () => {
   const res = await browser.runtime.sendMessage({ type: "confirmPending" });
-  $("saveMessage").textContent = res.ok ? "✅ Antrag übernommen." : res.error;
+  $("saveMessage").textContent = res.ok ? "Änderungen übernommen." : res.error;
   $("confirmText").value = "";
-  load();
+  // Darstellung: System / Hell / Dunkel
+function markTheme() {
+  for (const b of document.querySelectorAll("[data-theme-choice]")) {
+    const active = b.dataset.themeChoice === Theme.get();
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-checked", active);
+  }
+}
+for (const b of document.querySelectorAll("[data-theme-choice]")) {
+  b.setAttribute("role", "radio");
+  b.addEventListener("click", () => {
+    Theme.set(b.dataset.themeChoice);
+    markTheme();
+  });
+}
+markTheme();
+
+load();
 });
 
 $("cancelPending").addEventListener("click", async () => {
   await browser.runtime.sendMessage({ type: "cancelPending" });
-  load();
+  // Darstellung: System / Hell / Dunkel
+function markTheme() {
+  for (const b of document.querySelectorAll("[data-theme-choice]")) {
+    const active = b.dataset.themeChoice === Theme.get();
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-checked", active);
+  }
+}
+for (const b of document.querySelectorAll("[data-theme-choice]")) {
+  b.setAttribute("role", "radio");
+  b.addEventListener("click", () => {
+    Theme.set(b.dataset.themeChoice);
+    markTheme();
+  });
+}
+markTheme();
+
+load();
 });
 
 $("grantPermission").addEventListener("click", async () => {
   await browser.permissions.request({ origins: ["<all_urls>"] });
   checkPermission();
 });
+
+// Darstellung: System / Hell / Dunkel
+function markTheme() {
+  for (const b of document.querySelectorAll("[data-theme-choice]")) {
+    const active = b.dataset.themeChoice === Theme.get();
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-checked", active);
+  }
+}
+for (const b of document.querySelectorAll("[data-theme-choice]")) {
+  b.setAttribute("role", "radio");
+  b.addEventListener("click", () => {
+    Theme.set(b.dataset.themeChoice);
+    markTheme();
+  });
+}
+markTheme();
 
 load();

@@ -29,16 +29,16 @@ async function init() {
   const { settings } = await browser.runtime.sendMessage({ type: "getData" });
 
   const texts = {
-    block: [groupName + " ist gesperrt", "Diese Seite ist komplett gesperrt. Du schaffst das auch ohne. 💪"],
+    block: [groupName + " ist gesperrt", "Diese Website ist dauerhaft gesperrt."],
     linksOnly: [
-      "Nur direkte Links",
-      "Bei " + groupName + " kannst du nur direkt geteilte Links zu einzelnen Beiträgen, Videos oder Nachrichten öffnen. Startseite und Feeds bleiben zu.",
+      "Nur direkte Links erlaubt",
+      "Auf " + groupName + " sind ausschließlich direkte Links zu einzelnen Beiträgen, Videos oder Nachrichten erreichbar. Startseite und Feeds sind gesperrt.",
     ],
     night: [
-      "Feierabend für den Bildschirm 🌙",
-      "Die Abendsperre läuft bis " + settings.night.end + " Uhr. Erlaubt sind nur deine Schul-Tools aus den Einstellungen.",
+      "Abendruhe",
+      "Bis " + settings.night.end + " Uhr sind nur die in den Einstellungen hinterlegten Lernplattformen erreichbar.",
     ],
-    gate: [groupName + " ist gesperrt", "Du kannst die Seite kurz freischalten. Überleg kurz, wofür du sie wirklich brauchst."],
+    gate: [groupName + " ist gesperrt", "Gib einen Zweck und eine Dauer an, um vorübergehend Zugriff zu erhalten."],
   };
   const [title, message] = texts[reason] || texts.block;
   $("title").textContent = title;
@@ -62,15 +62,15 @@ async function setupDoku(settings) {
 
   $("doku").hidden = false;
   const info = await browser.runtime.sendMessage({ type: "gateInfo", group });
-  const usage = `Heute ${info.passesToday} von ${info.dayPassLimit} Doku-Freigaben genutzt.`;
+  const usage = `Heute ${info.passesToday} von ${info.dayPassLimit} Lernvideos freigegeben.`;
   if (info.passLimitReached) {
-    $("dokuNote").textContent = "Für heute sind alle Doku-Freigaben verbraucht. " + usage;
+    $("dokuNote").textContent = "Das Tageskontingent für Lernvideos ist ausgeschöpft. " + usage;
     return;
   }
 
   let wait = settings.waitSeconds;
   const tick = () => {
-    $("dokuNote").textContent = (wait > 0 ? `Kurz durchatmen … ${wait} s. ` : "") + usage;
+    $("dokuNote").textContent = (wait > 0 ? `Verfügbar in ${wait} s. ` : "") + usage;
     $("dayPass").disabled = wait > 0;
     if (wait-- > 0) setTimeout(tick, 1000);
   };
@@ -115,14 +115,14 @@ async function setupGate(settings) {
 
   if (info.limitReached) {
     gateBlocked = true;
-    $("gateNote").textContent = "Tageslimit erreicht. Morgen geht es wieder. " + limitText;
+    $("gateNote").textContent = "Das Tageslimit ist erreicht. Morgen stehen wieder Freigaben zur Verfügung. " + limitText;
   } else if (info.cooldownLeftMs > 0) {
     gateBlocked = true;
     const until = Date.now() + info.cooldownLeftMs;
     const tick = () => {
       const left = until - Date.now();
       if (left <= 0) return location.reload();
-      $("gateNote").textContent = "Abklingzeit: noch " + formatTime(left) + ". " + limitText;
+      $("gateNote").textContent = "Nächste Freigabe möglich in " + formatTime(left) + ". " + limitText;
       setTimeout(tick, 1000);
     };
     tick();
@@ -130,7 +130,7 @@ async function setupGate(settings) {
     // Kleine Wartezeit als Reibung
     waitLeft = settings.waitSeconds;
     const tick = () => {
-      $("gateNote").textContent = (waitLeft > 0 ? `Kurz durchatmen … ${waitLeft} s. ` : "") + limitText;
+      $("gateNote").textContent = (waitLeft > 0 ? `Verfügbar in ${waitLeft} s. ` : "") + limitText;
       update();
       if (waitLeft > 0) {
         waitLeft--;

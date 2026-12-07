@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Gesperrt – Focus Guard</title>
+    <script src="../shared/theme.js"></script>
     <link rel="stylesheet" href="../shared/style.css" />
     <link rel="stylesheet" href="blocked.css" />
   </head>
@@ -10,30 +11,30 @@
     <main class="card glass">
       <h1 id="title">Gesperrt</h1>
       <p id="message"></p>
-      <p class="target">Ziel: <code id="target"></code></p>
+      <p class="target">Angeforderte Adresse: <code id="target"></code></p>
 
-      <!-- Nur bei YouTube-Videos: Doku für den ganzen Tag freischalten -->
+      <!-- Nur bei YouTube-Videos: Lernvideo für den ganzen Tag freischalten -->
       <section id="doku" class="doku glass" hidden>
-        <h2>📚 Doku oder Schulvideo?</h2>
-        <p class="note">Schalte genau dieses Video für den ganzen Tag frei. Du kannst pausieren, Notizen machen und
-          auch nach einem Absturz weiterschauen. Andere Videos und Vorschläge bleiben gesperrt.</p>
-        <button id="dayPass" class="primary" disabled>Dieses Video für heute freischalten</button>
+        <h2>Lernvideo</h2>
+        <p class="note">Gib ausschließlich dieses Video für den restlichen Tag frei. So kannst du pausieren, Notizen
+          anfertigen und auch nach einem Neustart weiterschauen. Alle anderen Inhalte bleiben gesperrt.</p>
+        <button id="dayPass" class="primary" disabled>Video für heute freigeben</button>
         <p id="dokuNote" class="note"></p>
       </section>
 
       <!-- Nur bei "Zweck & Timer" sichtbar -->
       <section id="gate" hidden>
-        <h2>Wofür brauchst du die Seite jetzt?</h2>
+        <h2>Zweck</h2>
         <div id="purposes" class="chips"></div>
-        <input id="customPurpose" type="text" placeholder="… oder eigenen Zweck eintippen" maxlength="80" />
+        <input id="customPurpose" type="text" placeholder="Oder eigenen Zweck angeben" maxlength="80" />
 
-        <h2>Wie lange?</h2>
+        <h2>Dauer</h2>
         <div id="durations" class="chips"></div>
 
-        <p id="youtubeHint" class="note" hidden>Für eine längere Doku: Freischalten, Video suchen und dann oben rechts
-          auf „📌 Doku für heute“ klicken.</p>
+        <p id="youtubeHint" class="note" hidden>Für längere Lernvideos: Zugriff freigeben, das Video öffnen und
+          oben rechts „Als Lernvideo freigeben“ wählen.</p>
         <p id="gateNote" class="note"></p>
-        <button id="unlock" class="primary" disabled>Freischalten</button>
+        <button id="unlock" class="primary" disabled>Zugriff freigeben</button>
         <p id="error" class="error"></p>
       </section>
 

@@ -58,7 +58,7 @@ FG.DEFAULT_SETTINGS = {
   customSites: [], // eigene Seiten: [{ domain: "netflix.com", mode: "block" }]
   hideFeeds: true, // Vorschläge, Feeds, Shorts ausblenden
   durations: [3, 5], // wählbare Freigabe-Dauern in Minuten
-  purposes: ["Schule / Doku", "Recherche", "Nachricht beantworten", "Kurze Pause"],
+  purposes: ["Schule und Lernen", "Recherche", "Nachricht beantworten", "Pause"],
   waitSeconds: 10, // so lange muss man auf der Sperrseite warten
   cooldownMinutes: 10, // Pause zwischen zwei Freigaben derselben Seite
   dailyLimit: 6, // Freigaben pro Seite und Tag, 0 = unbegrenzt
@@ -335,7 +335,7 @@ FG.looserChanges = function (a, b) {
   const r = [];
   const strength = (mode) => FG.MODE_STRENGTH[mode] || 0;
 
-  if (a.enabled && !b.enabled) r.push("Focus Guard ausschalten");
+  if (a.enabled && !b.enabled) r.push("Focus Guard deaktivieren");
 
   for (const [id, group] of Object.entries(FG.GROUPS)) {
     if (strength(b.modes[id]) < strength(a.modes[id])) {
@@ -351,22 +351,22 @@ FG.looserChanges = function (a, b) {
     }
   }
 
-  if (a.hideFeeds && !b.hideFeeds) r.push("Feeds und Vorschläge wieder anzeigen");
+  if (a.hideFeeds && !b.hideFeeds) r.push("Empfehlungen und Feeds wieder anzeigen");
   if (Math.max(...b.durations) > Math.max(...a.durations)) r.push("Längere Freigaben");
-  if (b.waitSeconds < a.waitSeconds) r.push("Kürzere Wartezeit auf der Sperrseite");
-  if (b.cooldownMinutes < a.cooldownMinutes) r.push("Kürzere Abklingzeit");
+  if (b.waitSeconds < a.waitSeconds) r.push("Kürzere Wartezeit vor der Freigabe");
+  if (b.cooldownMinutes < a.cooldownMinutes) r.push("Kürzere Pause zwischen Freigaben");
 
   const limit = (x) => (x === 0 ? Infinity : x);
   if (limit(b.dailyLimit) > limit(a.dailyLimit)) r.push("Mehr Freigaben pro Tag");
-  if (b.dayPassLimit > a.dayPassLimit) r.push("Mehr Doku-Tagesfreigaben");
+  if (b.dayPassLimit > a.dayPassLimit) r.push("Mehr Lernvideos pro Tag");
 
   const nightA = nightMinutesOfWeek(a.night);
   const nightB = nightMinutesOfWeek(b.night);
-  if ([...nightA].some((m) => !nightB.has(m))) r.push("Abendsperre gilt kürzer oder an weniger Tagen");
-  if (a.night.scope === "all" && b.night.scope !== "all") r.push("Abendsperre nur noch für Konsum-Seiten");
+  if ([...nightA].some((m) => !nightB.has(m))) r.push("Abendruhe kürzer oder an weniger Tagen");
+  if (a.night.scope === "all" && b.night.scope !== "all") r.push("Abendruhe nur noch für eingeschränkte Websites");
 
   const added = b.whitelist.filter((d) => !a.whitelist.includes(d));
-  if (added.length) r.push("Neue erlaubte Schul-Tools: " + added.join(", "));
+  if (added.length) r.push("Neue Lernplattformen: " + added.join(", "));
 
   return r;
 };

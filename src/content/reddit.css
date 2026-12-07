@@ -12,7 +12,7 @@ html[data-focusguard="on"][data-fg-page="listing"] #siteTable {
   display: none !important;
 }
 html[data-focusguard="on"][data-fg-page="listing"] main::before {
-  content: "Feed ausgeblendet. Öffne Beiträge direkt per Link oder nutze die Suche. 🔍";
+  content: "Feed ausgeblendet. Beiträge sind über direkte Links erreichbar.";
   display: block;
   padding: 80px 24px;
   text-align: center;

@@ -3,9 +3,11 @@
  *
  * Idee: Ein bunter, weicher Hintergrund, darüber halbdurchsichtige
  * "Glasscheiben" (backdrop-filter: blur), helle Lichtkanten oben und
- * runde Pillen-Buttons. Hell- und Dunkelmodus folgen dem System.
+ * runde Pillen-Buttons. Hell/Dunkel: Schalter in den Einstellungen (theme.js),
+ * sonst folgt die Seite dem System.
  */
 :root {
+  color-scheme: light;
   --text: #1c1c1e;
   --muted: rgba(60, 60, 67, 0.65);
   --accent: #0a84ff;
@@ -23,8 +25,27 @@
   --blob-4: #ffd59e;
   --page: #eef1f8;
 }
+/* Dunkelmodus: per Schalter (data-theme="dark") oder automatisch nach System */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --text: #f5f5f7;
+    --muted: rgba(235, 235, 245, 0.6);
+    --accent: #409cff;
+    --glass: rgba(40, 40, 48, 0.42);
+    --glass-strong: rgba(60, 60, 70, 0.6);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+    --field: rgba(255, 255, 255, 0.08);
+    --separator: rgba(255, 255, 255, 0.12);
+    --blob-1: #1f4fa8;
+    --blob-2: #7a2a6b;
+    --blob-3: #155e4a;
+    --blob-4: #6b4a17;
+    --page: #0b0c10;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --text: #f5f5f7;
     --muted: rgba(235, 235, 245, 0.6);
     --accent: #409cff;
@@ -183,7 +204,16 @@ input[type="radio"] {
   place-items: center;
 }
 input[type="radio"]:checked { border-color: var(--accent); background: var(--accent); }
-input[type="radio"]:checked::before { content: "✓"; color: #fff; font-size: 13px; font-weight: 800; }
+input[type="radio"]:checked::before {
+  /* Häkchen aus zwei Rahmenlinien gezeichnet */
+  content: "";
+  width: 5px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
 
 .note { color: var(--muted); font-size: 0.92rem; }
 .error { color: var(--danger); }
