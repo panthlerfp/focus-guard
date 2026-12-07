@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus Guard – Einstellungen</title>
+    <link rel="stylesheet" href="../shared/style.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <header>
+      <h1>🛡️ Focus Guard</h1>
+      <p id="statusLine" class="note"></p>
+    </header>
+
+    <!-- Fehlende Berechtigung -->
+    <section id="permission" class="box warn" hidden>
+      <h2>Berechtigung fehlt</h2>
+      <p>Focus Guard braucht Zugriff auf alle Webseiten, um sperren zu können (z.B. für die Abendsperre).</p>
+      <button id="grantPermission" class="primary">Zugriff erlauben</button>
+    </section>
+
+    <!-- Offener Antrag zum Lockern -->
+    <section id="pending" class="box warn" hidden>
+      <h2>Offener Antrag</h2>
+      <p>Du hast beantragt, die Sperre zu lockern:</p>
+      <ul id="pendingReasons"></ul>
+      <p id="pendingWait"></p>
+      <div id="pendingConfirm" hidden>
+        <p>Die 24 Stunden sind um. Willst du das <strong>wirklich</strong>? Tippe zur Bestätigung <code>ich will das wirklich</code> ein:</p>
+        <input id="confirmText" type="text" autocomplete="off" />
+        <button id="confirmPending" class="danger" disabled>Übernehmen</button>
+      </div>
+      <p><button id="cancelPending">Antrag zurückziehen</button></p>
+    </section>
+
+    <form id="form">
+      <section class="box">
+        <h2>Seiten</h2>
+        <table id="sites"></table>
+        <label class="check"><input type="checkbox" id="hideFeeds" /> Feeds, Vorschläge, Shorts und Autoplay auf YouTube und Reddit ausblenden</label>
+      </section>
+
+      <section class="box">
+        <h2>Freigaben</h2>
+        <div class="grid">
+          <label>Mögliche Dauern (Minuten, mit Komma)<input type="text" id="durations" /></label>
+          <label>Wartezeit auf der Sperrseite (Sekunden)<input type="number" id="waitSeconds" min="0" max="300" /></label>
+          <label>Abklingzeit zwischen Freigaben (Minuten)<input type="number" id="cooldownMinutes" min="0" max="600" /></label>
+          <label>Freigaben pro Seite und Tag (0 = unbegrenzt)<input type="number" id="dailyLimit" min="0" max="100" /></label>
+        </div>
+        <label>Zwecke zur Auswahl (einer pro Zeile)<textarea id="purposes" rows="4"></textarea></label>
+      </section>
+
+      <section class="box">
+        <h2>Abendsperre</h2>
+        <label class="check"><input type="checkbox" id="nightEnabled" /> Abendsperre aktiv</label>
+        <div id="nightDays" class="days"></div>
+        <div class="grid">
+          <label>Von<input type="time" id="nightStart" /></label>
+          <label>Bis (nächster Morgen)<input type="time" id="nightEnd" /></label>
+        </div>
+        <label class="check"><input type="radio" name="scope" value="all" /> Alle Webseiten sperren (außer Schul-Tools)</label>
+        <label class="check"><input type="radio" name="scope" value="consumer" /> Nur die Konsum-Seiten von oben sperren</label>
+        <label>Schul-Tools, die abends erlaubt bleiben (eine Domain pro Zeile, z.B. <code>moodle.de</code>)<textarea id="whitelist" rows="4"></textarea></label>
+      </section>
+
+      <section class="box">
+        <h2>Weitere Seiten komplett sperren</h2>
+        <label>Eine Domain pro Zeile, z.B. <code>netflix.com</code><textarea id="extraBlocked" rows="3"></textarea></label>
+      </section>
+
+      <div class="savebar">
+        <button type="submit" class="primary">Speichern</button>
+        <span id="saveMessage"></span>
+      </div>
+      <p class="note">
+        Strenger machen gilt sofort. Lockern (z.B. Seite freigeben, Abendsperre kürzen, Schul-Tool hinzufügen) wird erst nach
+        24 Stunden und einer zweiten Bestätigung übernommen. Tipp: Verschärfungen getrennt speichern, dann gelten sie sofort.
+      </p>
+    </form>
+
+    <section class="box">
+      <h2>Focus Guard ausschalten</h2>
+      <div id="disableArea">
+        <p>Nur für echte Ausnahmen. Nach dem Antrag musst du 24 Stunden warten und dann nochmal bestätigen.</p>
+        <button id="requestDisable" class="danger">Ausschalten beantragen</button>
+      </div>
+      <div id="enableArea" hidden>
+        <p>Focus Guard ist gerade aus.</p>
+        <button id="enable" class="primary">Wieder einschalten</button>
+      </div>
+    </section>
+
+    <section class="box">
+      <h2>Statistik</h2>
+      <h3>Heute</h3>
+      <ul id="statsToday"></ul>
+      <h3>Letzte 7 Tage</h3>
+      <table id="statsWeek"></table>
+    </section>
+
+    <script src="../shared/rules.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

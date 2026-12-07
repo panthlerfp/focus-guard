@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Gesperrt – Focus Guard</title>
+    <link rel="stylesheet" href="../shared/style.css" />
+    <link rel="stylesheet" href="blocked.css" />
+  </head>
+  <body>
+    <main class="card">
+      <h1 id="title">Gesperrt</h1>
+      <p id="message"></p>
+      <p class="target">Ziel: <code id="target"></code></p>
+
+      <!-- Nur bei "Sperrseite mit Zweck & Timer" sichtbar -->
+      <section id="gate" hidden>
+        <h2>Wofür brauchst du die Seite jetzt?</h2>
+        <div id="purposes" class="chips"></div>
+        <input id="customPurpose" type="text" placeholder="… oder eigenen Zweck eintippen" maxlength="80" />
+
+        <h2>Wie lange?</h2>
+        <div id="durations" class="chips"></div>
+
+        <p id="gateNote" class="note"></p>
+        <button id="unlock" class="primary" disabled>Freischalten</button>
+        <p id="error" class="error"></p>
+      </section>
+
+      <p class="actions">
+        <button id="back">Zurück</button>
+      </p>
+    </main>
+    <script src="../shared/rules.js"></script>
+    <script src="blocked.js"></script>
+  </body>
+</html>

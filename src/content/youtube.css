@@ -1,0 +1,55 @@
+/*
+ * youtube.css – blendet alles aus, was zum Weiterklicken verleitet.
+ * Greift nur, wenn <html data-focusguard="on"> gesetzt ist (siehe banner.js).
+ * YouTube ändert seine Seite öfter. Wenn etwas wieder auftaucht: Rechtsklick ->
+ * "Untersuchen", den neuen Namen des Elements finden und hier ergänzen.
+ */
+
+/* Startseite: Video-Raster weg, nur die Suche bleibt */
+html[data-focusguard="on"] ytd-browse[page-subtype="home"] #contents,
+html[data-focusguard="on"] ytd-browse[page-subtype="home"] #header,
+html[data-focusguard="on"] ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
+  display: none !important;
+}
+html[data-focusguard="on"] ytd-browse[page-subtype="home"]::before {
+  content: "Feed ausgeblendet. Nutze die Suche oben. 🔍";
+  display: block;
+  padding: 80px 24px;
+  text-align: center;
+  font-size: 18px;
+  color: var(--yt-spec-text-secondary, #888);
+}
+
+/* Vorschläge neben/unter dem Video */
+html[data-focusguard="on"] #related,
+html[data-focusguard="on"] ytd-watch-next-secondary-results-renderer,
+html[data-focusguard="on"] ytd-compact-autoplay-renderer {
+  display: none !important;
+}
+
+/* Endbildschirm und eingeblendete Karten am Videoende */
+html[data-focusguard="on"] .ytp-endscreen-content,
+html[data-focusguard="on"] .ytp-ce-element,
+html[data-focusguard="on"] .html5-endscreen,
+html[data-focusguard="on"] .ytp-autonav-endscreen-countdown-overlay,
+html[data-focusguard="on"] .ytp-fullscreen-grid,
+html[data-focusguard="on"] .ytp-fullscreen-grid-stills-container {
+  display: none !important;
+}
+
+/* Shorts überall */
+html[data-focusguard="on"] ytd-reel-shelf-renderer,
+html[data-focusguard="on"] ytd-rich-shelf-renderer[is-shorts],
+html[data-focusguard="on"] grid-shelf-view-model,
+html[data-focusguard="on"] ytd-video-renderer:has(a[href^="/shorts/"]),
+html[data-focusguard="on"] ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-focusguard="on"] ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html[data-focusguard="on"] yt-chip-cloud-chip-renderer:has(a[href*="shorts"]) {
+  display: none !important;
+}
+
+/* "Erkunden" und "Trends" in der Seitenleiste */
+html[data-focusguard="on"] ytd-guide-section-renderer:has(a[href^="/feed/trending"]),
+html[data-focusguard="on"] ytd-guide-section-renderer:has(a[href^="/gaming"]) {
+  display: none !important;
+}

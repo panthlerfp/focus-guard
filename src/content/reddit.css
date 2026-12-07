@@ -1,0 +1,29 @@
+/*
+ * reddit.css – Feeds ausblenden, einzelne Beiträge bleiben lesbar.
+ * Greift nur, wenn <html data-focusguard="on"> gesetzt ist (siehe banner.js).
+ */
+
+/* Neues Reddit: Feed auf Startseite, Popular, All und in Subreddits */
+html[data-focusguard="on"][data-fg-page="listing"] shreddit-feed,
+html[data-focusguard="on"][data-fg-page="listing"] shreddit-gallery-carousel,
+html[data-focusguard="on"][data-fg-page="listing"] [data-testid="post-container"],
+/* Altes Reddit (old.reddit.com) */
+html[data-focusguard="on"][data-fg-page="listing"] #siteTable {
+  display: none !important;
+}
+html[data-focusguard="on"][data-fg-page="listing"] main::before {
+  content: "Feed ausgeblendet. Öffne Beiträge direkt per Link oder nutze die Suche. 🔍";
+  display: block;
+  padding: 80px 24px;
+  text-align: center;
+  font-size: 18px;
+  opacity: 0.7;
+}
+
+/* Rechte Seitenleiste ("Ähnliche Beiträge", "Beliebt") und "Zuletzt angesehen" */
+html[data-focusguard="on"] #right-sidebar-container,
+html[data-focusguard="on"] recent-posts,
+html[data-focusguard="on"] reddit-recent-pages,
+html[data-focusguard="on"] faceplate-tracker[source="trending"] {
+  display: none !important;
+}

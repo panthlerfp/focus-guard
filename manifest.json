@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "Focus Guard",
+  "version": "0.1.0",
+  "description": "Sperrt Konsum-Seiten, erlaubt kurze Freigaben mit Zweck und blendet Feeds aus.",
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "focus-guard@local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "webNavigation",
+    "webRequest",
+    "webRequestBlocking"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "scripts": ["src/shared/rules.js", "src/background.js"]
+  },
+  "action": {
+    "default_title": "Focus Guard",
+    "default_icon": "icons/icon.svg"
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.youtube.com/*"],
+      "js": ["src/content/banner.js", "src/content/youtube.js"],
+      "css": ["src/content/banner.css", "src/content/youtube.css"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["*://*.reddit.com/*"],
+      "js": ["src/content/banner.js", "src/content/reddit.js"],
+      "css": ["src/content/banner.css", "src/content/reddit.css"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/blocked/blocked.html"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

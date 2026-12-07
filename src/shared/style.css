@@ -1,0 +1,50 @@
+/* Gemeinsames Aussehen für Sperrseite und Einstellungen */
+:root {
+  --bg: #f4f1ea;
+  --card: #ffffff;
+  --text: #1f2328;
+  --muted: #5f6670;
+  --accent: #2f6f5e;
+  --accent-light: #e3f0ec;
+  --danger: #b3261e;
+  --border: #ddd8cc;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17191c;
+    --card: #22252a;
+    --text: #e8e6e1;
+    --muted: #9aa0a8;
+    --accent: #7cc4ae;
+    --accent-light: #24382f;
+    --danger: #f2b8b5;
+    --border: #3a3e45;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+h1, h2, h3 { line-height: 1.25; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 8px;
+  padding: 0.45em 1em;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+button.danger { border-color: var(--danger); color: var(--danger); }
+input[type="text"], input[type="number"], input[type="time"], select, textarea {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 0.4em 0.6em;
+}
+.note { color: var(--muted); }
+.error { color: var(--danger); }
