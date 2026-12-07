@@ -183,3 +183,30 @@ test("Update auf Version 3: neue Plattformen zunächst aus, Feed-Schalter pro Pl
   looser.hideFeeds.x = false;
   assert.equal(FG.looserChanges(s, looser).length, 1);
 });
+
+test("Abendruhe 'Alle Websites sperren' kennt keine Ausnahmen", () => {
+  const s = S();
+  s.night.scope = "total";
+  s.whitelist = ["lernplattform.com"];
+  const st = ST();
+  st.dayPasses = [{ videoId: "doku123abc", day: FG.todayKey(MON_NIGHT) }];
+  assert.equal(FG.decide("https://lernplattform.com/", s, st, MON_NIGHT).reason, "night");
+  assert.equal(FG.decide("https://www.youtube.com/watch?v=doku123abc", s, st, MON_NIGHT).reason, "night");
+  assert.equal(FG.decide("https://lernplattform.com/", s, st, MON_DAY).action, "allow");
+  // von "total" auf "all" wechseln = lockern
+  const looser = JSON.parse(JSON.stringify(s));
+  looser.night.scope = "all";
+  assert.equal(FG.looserChanges(s, looser).length, 1);
+  assert.deepEqual(FG.looserChanges(looser, s), []);
+});
+
+test("Entfernte Plattformen sind nicht eingeschränkt, Entfernen = lockern", () => {
+  const s = S();
+  const removed = JSON.parse(JSON.stringify(s));
+  removed.hidden = ["x"];
+  assert.equal(FG.decide("https://x.com/home", removed, ST(), MON_DAY).action, "allow");
+  const reasons = FG.looserChanges(s, removed);
+  assert.ok(reasons.some((r) => r.includes("entfernt")));
+  assert.deepEqual(FG.looserChanges(removed, s), []);
+  assert.deepEqual(FG.preset("empty").hidden.sort(), Object.keys(FG.GROUPS).sort());
+});

@@ -22,7 +22,7 @@
     // Feeds ausblenden, wenn für diese Plattform eingeschaltet
     // Alte Installationen kennen setupDone noch nicht und gelten als eingerichtet
     const setupDone = data.state ? data.state.setupDone !== false : false;
-    const hide = settings.enabled && setupDone && group !== null && settings.hideFeeds[group] === true;
+    const hide = settings.enabled && setupDone && group !== null && !settings.hidden.includes(group) && settings.hideFeeds[group] === true;
     if (hide) document.documentElement.setAttribute("data-focusguard", "on");
     else document.documentElement.removeAttribute("data-focusguard");
     FGFeeds.apply(group, hide);

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Focus Guard",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Sperrt Konsum-Seiten, erlaubt kurze Freigaben mit Zweck und blendet Feeds aus.",
   "icons": {
     "48": "icons/icon.svg",

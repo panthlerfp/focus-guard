@@ -43,18 +43,25 @@ async function load() {
   showStats(state.log);
 }
 
-function fillForm(s) {
-  // Seiten-Tabelle: eingebaute Seiten und eigene Seiten
+/**
+ * Formular mit Einstellungen füllen.
+ * blank = true (Ersteinrichtung): Freigabe-Felder bleiben leer, es werden nur graue Beispiele angezeigt.
+ */
+function fillForm(s, blank = false) {
+  // Seiten-Tabelle: bekannte Plattformen (außer entfernten) und eigene Seiten
   $("sites").replaceChildren();
-  for (const id of Object.keys(FG.GROUPS)) addSiteRow(id, FG.GROUPS[id].name, s.modes[id], false, s.hideFeeds[id]);
+  for (const id of Object.keys(FG.GROUPS)) {
+    if (!s.hidden.includes(id)) addSiteRow(id, FG.GROUPS[id].name, s.modes[id], false, s.hideFeeds[id]);
+  }
   for (const site of s.customSites) addSiteRow(site.domain, site.domain, site.mode, true);
+  updateEmptyHint();
 
-  $("durations").value = s.durations.join(", ");
-  $("waitSeconds").value = s.waitSeconds;
-  $("cooldownMinutes").value = s.cooldownMinutes;
-  $("dailyLimit").value = s.dailyLimit;
-  $("dayPassLimit").value = s.dayPassLimit;
-  $("purposes").value = s.purposes.join("\n");
+  $("durations").value = blank ? "" : s.durations.join(", ");
+  $("waitSeconds").value = blank ? "" : s.waitSeconds;
+  $("cooldownMinutes").value = blank ? "" : s.cooldownMinutes;
+  $("dailyLimit").value = blank ? "" : s.dailyLimit;
+  $("dayPassLimit").value = blank ? "" : s.dayPassLimit;
+  $("purposes").value = blank ? "" : s.purposes.join("\n");
 
   $("nightEnabled").checked = s.night.enabled;
   $("nightDays").replaceChildren(
@@ -72,6 +79,17 @@ function fillForm(s) {
   $("nightEnd").value = s.night.end;
   document.querySelector(`input[name="scope"][value="${s.night.scope}"]`).checked = true;
   $("whitelist").value = s.whitelist.join("\n");
+  updateWhitelistVisibility();
+}
+
+// Bei "Alle Websites sperren" gibt es keine Ausnahmen, also auch keine Lernplattformen
+function updateWhitelistVisibility() {
+  const scope = document.querySelector('input[name="scope"]:checked');
+  $("whitelistLabel").hidden = scope && scope.value === "total";
+}
+
+function updateEmptyHint() {
+  $("sitesEmpty").hidden = $("sites").rows.length > 0;
 }
 
 function modeSelect(value) {
@@ -102,15 +120,50 @@ function addSiteRow(key, label, mode, custom, hideFeed) {
     feedCell.append(box);
   }
 
+  // X zum Entfernen (mit Rückfrage)
   const cell = row.insertCell();
-  if (custom) {
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.textContent = "Entfernen";
-    remove.title = "Lockert die Einschränkung und wird erst nach 24 Stunden wirksam";
-    remove.addEventListener("click", () => row.remove());
-    cell.append(remove);
-  }
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "remove";
+  remove.textContent = "×";
+  remove.title = label + " entfernen";
+  remove.setAttribute("aria-label", label + " entfernen");
+  remove.addEventListener("click", async () => {
+    if (await confirmRemove(label)) {
+      row.remove();
+      updateEmptyHint();
+      $("saveMessage").textContent = label + " wurde entfernt. Zum Übernehmen bitte speichern.";
+    }
+  });
+  cell.append(remove);
+}
+
+// ------------------------------------------------------------ Rückfrage beim Entfernen
+
+const SKIP_CONFIRM_KEY = "fg-skip-remove-confirm";
+
+/** Zeigt die Rückfrage und liefert true, wenn wirklich entfernt werden soll. */
+function confirmRemove(label) {
+  if (localStorage.getItem(SKIP_CONFIRM_KEY) === "1") return Promise.resolve(true);
+
+  $("removeTitle").textContent = label + " entfernen?";
+  $("removeText").textContent = setupMode
+    ? "Die Website wird aus der Liste entfernt und nicht eingeschränkt."
+    : "Die Website wird aus der Liste entfernt und nicht mehr eingeschränkt. Da dies die Einschränkungen lockert, wird die Änderung erst nach 24 Stunden wirksam.";
+  $("removeDontAsk").checked = false;
+  $("removeDialog").showModal();
+
+  return new Promise((resolve) => {
+    const finish = (result) => {
+      if (result && $("removeDontAsk").checked) localStorage.setItem(SKIP_CONFIRM_KEY, "1");
+      $("removeDialog").close();
+      $("removeConfirm").onclick = $("removeCancel").onclick = $("removeDialog").oncancel = null;
+      resolve(result);
+    };
+    $("removeConfirm").onclick = () => finish(true);
+    $("removeCancel").onclick = () => finish(false);
+    $("removeDialog").oncancel = () => finish(false); // Escape-Taste
+  });
 }
 
 function showStatus(s) {
@@ -197,6 +250,7 @@ function readForm() {
   const modes = {};
   const hideFeeds = {};
   const customSites = [];
+  const hidden = Object.keys(FG.GROUPS); // wird unten um die Plattformen in der Liste verkleinert
   for (const row of $("sites").rows) {
     const mode = row.querySelector("select").value;
     if (row.dataset.custom) {
@@ -205,8 +259,22 @@ function readForm() {
       modes[row.dataset.key] = mode;
       const toggle = row.querySelector(".feed-toggle");
       hideFeeds[row.dataset.key] = toggle ? toggle.checked : false;
+      hidden.splice(hidden.indexOf(row.dataset.key), 1);
     }
   }
+  // Entfernte Plattformen: nicht eingeschränkt, keine Feeds ausblenden
+  for (const id of hidden) {
+    modes[id] = "off";
+    hideFeeds[id] = false;
+  }
+
+  // Leere Felder bekommen den grau angezeigten Standardwert
+  const D = FG.DEFAULT_SETTINGS;
+  const number = (id, fallback) => {
+    const v = parseInt($(id).value, 10);
+    return Number.isNaN(v) ? fallback : Math.max(0, v);
+  };
+  const purposes = $("purposes").value.split("\n").map((x) => x.trim()).filter(Boolean);
 
   const durations = $("durations")
     .value.split(",")
@@ -219,12 +287,13 @@ function readForm() {
     modes,
     customSites,
     hideFeeds,
-    durations: durations.length ? [...new Set(durations)].sort((a, b) => a - b) : current.durations,
-    purposes: $("purposes").value.split("\n").map((x) => x.trim()).filter(Boolean),
-    waitSeconds: Math.max(0, parseInt($("waitSeconds").value, 10) || 0),
-    cooldownMinutes: Math.max(0, parseInt($("cooldownMinutes").value, 10) || 0),
-    dailyLimit: Math.max(0, parseInt($("dailyLimit").value, 10) || 0),
-    dayPassLimit: Math.max(0, parseInt($("dayPassLimit").value, 10) || 0),
+    hidden,
+    durations: durations.length ? [...new Set(durations)].sort((a, b) => a - b) : D.durations,
+    purposes: purposes.length ? purposes : D.purposes,
+    waitSeconds: number("waitSeconds", D.waitSeconds),
+    cooldownMinutes: number("cooldownMinutes", D.cooldownMinutes),
+    dailyLimit: number("dailyLimit", D.dailyLimit),
+    dayPassLimit: number("dayPassLimit", D.dayPassLimit),
     night: {
       enabled: $("nightEnabled").checked,
       days: [...$("nightDays").querySelectorAll("input:checked")].map((b) => Number(b.value)),
@@ -247,14 +316,18 @@ $("addSite").addEventListener("click", () => {
     $("saveMessage").textContent = "Bitte eine gültige Domain angeben, z. B. website.com.";
     return;
   }
-  const exists = [...$("sites").rows].some((r) => r.dataset.key === domain) || FG.groupOf(domain, { customSites: [] });
-  if (exists) {
-    $("saveMessage").textContent = domain + " ist bereits in der Liste.";
+  // Bekannte Plattform (z. B. youtube.com)? Dann die Plattform wieder in die Liste holen.
+  const builtIn = FG.groupOf(domain, { customSites: [] });
+  const key = builtIn || domain;
+  if ([...$("sites").rows].some((r) => r.dataset.key === key)) {
+    $("saveMessage").textContent = (builtIn ? FG.GROUPS[builtIn].name : domain) + " ist bereits in der Liste.";
     return;
   }
-  addSiteRow(domain, domain, $("newMode").value, true);
+  if (builtIn) addSiteRow(builtIn, FG.GROUPS[builtIn].name, $("newMode").value, false, true);
+  else addSiteRow(domain, domain, $("newMode").value, true);
+  updateEmptyHint();
   $("newDomain").value = "";
-  $("saveMessage").textContent = domain + " wurde hinzugefügt. Zum Übernehmen bitte speichern.";
+  $("saveMessage").textContent = (builtIn ? FG.GROUPS[builtIn].name : domain) + " wurde hinzugefügt. Zum Übernehmen bitte speichern.";
 });
 $("newDomain").addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
@@ -325,12 +398,16 @@ for (const b of document.querySelectorAll("[data-preset]")) {
   b.addEventListener("click", () => {
     const preset = FG.preset(b.dataset.preset);
     current = preset;
-    fillForm(preset);
+    fillForm(preset, true);
     for (const other of document.querySelectorAll("[data-preset]")) other.classList.toggle("selected", other === b);
     document.body.classList.add("preset-chosen");
     $("form").hidden = false;
     $("form").scrollIntoView({ behavior: "smooth", block: "start" });
   });
+}
+
+for (const radio of document.querySelectorAll('input[name="scope"]')) {
+  radio.addEventListener("change", updateWhitelistVisibility);
 }
 
 // Darstellung: System / Hell / Dunkel

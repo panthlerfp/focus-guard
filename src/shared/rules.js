@@ -72,6 +72,7 @@ FG.DEFAULT_SETTINGS = {
     linkedin: "linksOnly",
   },
   customSites: [], // eigene Seiten: [{ domain: "website.com", mode: "block" }]
+  hidden: [], // aus der Liste entfernte bekannte Plattformen (gelten als "Nicht eingeschränkt")
   // Feeds und Empfehlungen pro Plattform ausblenden (true = ausblenden)
   hideFeeds: {
     youtube: true,
@@ -100,7 +101,10 @@ FG.DEFAULT_SETTINGS = {
     days: [0, 1, 2, 3, 4, 5], // So–Fr abends (vor Schultagen). 0 = Sonntag, 1 = Montag, ... 6 = Samstag
     start: "20:00",
     end: "06:00",
-    scope: "all", // "all" = alle Seiten, "consumer" = nur Konsum-Seiten
+    // "total"    = alle Websites, ohne Ausnahmen
+    // "all"      = alle Websites außer Lernplattformen
+    // "consumer" = nur die eingeschränkten Websites
+    scope: "all",
   },
   whitelist: [], // Schul-Tools, die abends erlaubt bleiben
 };
@@ -152,7 +156,7 @@ FG.groupName = function (id) {
 };
 
 FG.modeOf = function (id, settings) {
-  if (FG.GROUPS[id]) return settings.modes[id] || "off";
+  if (FG.GROUPS[id]) return (settings.hidden || []).includes(id) ? "off" : settings.modes[id] || "off";
   const site = settings.customSites.find((s) => "site:" + s.domain === id);
   return site ? site.mode : "off";
 };
@@ -327,11 +331,15 @@ FG.decide = function (urlString, settings, state, now = Date.now()) {
     return ALLOW;
   };
 
-  // 1) Doku-Tagesfreigabe: gilt den ganzen Tag, auch abends (ist ja für die Schule)
-  if (FG.hasDayPass(url, state, now)) return allowOrRedirect();
+  const night = FG.isNight(settings.night, new Date(now));
+  const total = night && settings.night.scope === "total";
 
-  // 2) Abendsperre
-  if (FG.isNight(settings.night, new Date(now))) {
+  // 1) Lernvideo-Tagesfreigabe: gilt den ganzen Tag, auch abends (außer bei "Alle Websites sperren")
+  if (!total && FG.hasDayPass(url, state, now)) return allowOrRedirect();
+
+  // 2) Abendruhe
+  if (total) return { action: "block", reason: "night", group };
+  if (night) {
     const whitelisted = settings.whitelist.some((d) => FG.matchesDomain(host, d));
     const affected = settings.night.scope === "all" || mode !== "off";
     if (affected && !whitelisted) return { action: "block", reason: "night", group };
@@ -403,8 +411,11 @@ FG.looserChanges = function (a, b) {
   if (a.enabled && !b.enabled) r.push("Focus Guard deaktivieren");
 
   for (const [id, group] of Object.entries(FG.GROUPS)) {
-    if (strength(b.modes[id]) < strength(a.modes[id])) {
-      r.push(group.name + ": " + FG.MODE_LABELS[a.modes[id]] + " → " + FG.MODE_LABELS[b.modes[id]]);
+    const oldMode = FG.modeOf(id, a);
+    const newMode = FG.modeOf(id, b);
+    if (strength(newMode) < strength(oldMode)) {
+      const removed = (b.hidden || []).includes(id) && !(a.hidden || []).includes(id);
+      r.push(group.name + ": " + FG.MODE_LABELS[oldMode] + " → " + (removed ? "entfernt" : FG.MODE_LABELS[newMode]));
     }
   }
 
@@ -417,7 +428,9 @@ FG.looserChanges = function (a, b) {
   }
 
   for (const [id, group] of Object.entries(FG.GROUPS)) {
-    if (a.hideFeeds[id] && !b.hideFeeds[id]) r.push(group.name + ": Feeds und Empfehlungen wieder anzeigen");
+    const feedA = a.hideFeeds[id] && !(a.hidden || []).includes(id);
+    const feedB = b.hideFeeds[id] && !(b.hidden || []).includes(id);
+    if (feedA && !feedB) r.push(group.name + ": Feeds und Empfehlungen wieder anzeigen");
   }
   if (Math.max(...b.durations) > Math.max(...a.durations)) r.push("Längere Freigaben");
   if (b.waitSeconds < a.waitSeconds) r.push("Kürzere Wartezeit vor der Freigabe");
@@ -430,7 +443,8 @@ FG.looserChanges = function (a, b) {
   const nightA = nightMinutesOfWeek(a.night);
   const nightB = nightMinutesOfWeek(b.night);
   if ([...nightA].some((m) => !nightB.has(m))) r.push("Abendruhe kürzer oder an weniger Tagen");
-  if (a.night.scope === "all" && b.night.scope !== "all") r.push("Abendruhe nur noch für eingeschränkte Websites");
+  const scopeStrength = { total: 2, all: 1, consumer: 0 };
+  if (scopeStrength[b.night.scope] < scopeStrength[a.night.scope]) r.push("Abendruhe gilt für weniger Websites");
 
   const added = b.whitelist.filter((d) => !a.whitelist.includes(d));
   if (added.length) r.push("Neue Lernplattformen: " + added.join(", "));
@@ -446,6 +460,8 @@ FG.looserChanges = function (a, b) {
 FG.preset = function (name) {
   const s = JSON.parse(JSON.stringify(FG.DEFAULT_SETTINGS));
   if (name === "empty") {
+    // Keine Vorschläge: alle bekannten Plattformen sind ausgeblendet
+    s.hidden = Object.keys(FG.GROUPS);
     for (const id of Object.keys(s.modes)) s.modes[id] = "off";
     for (const id of Object.keys(s.hideFeeds)) s.hideFeeds[id] = false;
     s.night.enabled = false;
@@ -462,6 +478,7 @@ FG.withDefaults = function (settings) {
   s.modes = Object.assign({}, d.modes, s.modes);
   s.night = Object.assign({}, d.night, s.night);
   s.customSites = (s.customSites || []).slice();
+  s.hidden = (s.hidden || []).filter((id) => FG.GROUPS[id]);
   // Bis Version 2 war hideFeeds ein einziger Schalter für alle Seiten
   if (typeof s.hideFeeds === "boolean") {
     const all = s.hideFeeds;

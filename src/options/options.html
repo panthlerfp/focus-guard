@@ -71,31 +71,37 @@
           </thead>
           <tbody id="sites"></tbody>
         </table>
+        <p id="sitesEmpty" class="note" hidden>Noch keine Websites. Füge unten die erste hinzu.</p>
         <div class="addsite">
           <input type="text" id="newDomain" placeholder="website.com" />
           <select id="newMode"></select>
           <button type="button" id="addSite">Hinzufügen</button>
         </div>
-        <p class="note">
-          <strong>Zweck &amp; Timer:</strong> Zugriff nach Angabe eines Zwecks für eine begrenzte Zeit.
-          <strong>Nur direkte Links:</strong> Einzelne Beiträge, Videos und Nachrichten sind erreichbar, Startseiten und Feeds nicht.
-        </p>
-        <p class="note">
-          <strong>Feeds ausblenden:</strong> Startseiten-Feeds, Empfehlungen und Vorschläge werden auch während einer
-          Freigabe ausgeblendet. Auf YouTube zusätzlich Shorts und Autoplay.
-        </p>
+        <dl class="legend">
+          <dt>Komplett gesperrt</dt>
+          <dd>Die Website ist nicht erreichbar.</dd>
+          <dt>Zweck &amp; Timer</dt>
+          <dd>Zugriff nach Angabe eines Zwecks für eine begrenzte Zeit.</dd>
+          <dt>Nur direkte Links</dt>
+          <dd>Einzelne Beiträge, Videos und Nachrichten sind erreichbar, Startseiten und Feeds nicht.</dd>
+          <dt>Nicht eingeschränkt</dt>
+          <dd>Keine Einschränkung, nur die Abendruhe gilt.</dd>
+          <dt>Feeds ausblenden</dt>
+          <dd>Feeds, Empfehlungen und Vorschläge bleiben auch während einer Freigabe verborgen. Auf YouTube zusätzlich Shorts und Autoplay.</dd>
+        </dl>
       </section>
 
       <section class="box glass">
         <h2>Freigaben</h2>
         <div class="grid">
-          <label>Verfügbare Dauern in Minuten (kommagetrennt)<input type="text" id="durations" /></label>
-          <label>Wartezeit vor der Freigabe (Sekunden)<input type="number" id="waitSeconds" min="0" max="300" /></label>
-          <label>Pause zwischen zwei Freigaben (Minuten)<input type="number" id="cooldownMinutes" min="0" max="600" /></label>
-          <label>Freigaben pro Website und Tag (0 = unbegrenzt)<input type="number" id="dailyLimit" min="0" max="100" /></label>
-          <label>Lernvideos pro Tag (ganztägig freigeschaltet)<input type="number" id="dayPassLimit" min="0" max="20" /></label>
+          <label>Freigabedauer<input type="text" id="durations" placeholder="3, 5 Minuten" /></label>
+          <label>Wartezeit vor der Freigabe<input type="number" id="waitSeconds" min="0" max="300" placeholder="10 Sekunden" /></label>
+          <label>Pause zwischen zwei Freigaben<input type="number" id="cooldownMinutes" min="0" max="600" placeholder="10 Minuten" /></label>
+          <label>Freigaben pro Website und Tag<input type="number" id="dailyLimit" min="0" max="100" placeholder="6 (0 = unbegrenzt)" /></label>
+          <label>Lernvideos pro Tag<input type="number" id="dayPassLimit" min="0" max="20" placeholder="3" /></label>
         </div>
-        <label>Auswählbare Zwecke (einer pro Zeile)<textarea id="purposes" rows="4"></textarea></label>
+        <label>Zwecke<textarea id="purposes" rows="4" placeholder="Schule und Lernen&#10;Recherche&#10;Nachricht beantworten&#10;Pause"></textarea></label>
+        <p class="note">Leere Felder werden mit dem grau angezeigten Wert übernommen.</p>
       </section>
 
       <section class="box glass">
@@ -106,9 +112,10 @@
           <label>Beginn<input type="time" id="nightStart" /></label>
           <label>Ende (am Folgetag)<input type="time" id="nightEnd" /></label>
         </div>
+        <label class="check"><input type="radio" name="scope" value="total" /> Alle Websites sperren</label>
         <label class="check"><input type="radio" name="scope" value="all" /> Alle Websites sperren, ausgenommen Lernplattformen</label>
         <label class="check"><input type="radio" name="scope" value="consumer" /> Nur die oben eingeschränkten Websites sperren</label>
-        <label>Lernplattformen, die erreichbar bleiben (eine Domain pro Zeile, z. B. <code>website.com</code>)<textarea id="whitelist" rows="4"></textarea></label>
+        <label id="whitelistLabel">Lernplattformen, die erreichbar bleiben<textarea id="whitelist" rows="4" placeholder="website.com&#10;lernplattform.com"></textarea></label>
       </section>
 
       <div class="savebar glass">
@@ -142,6 +149,17 @@
       <h3>Letzte 7 Tage</h3>
       <table id="statsWeek"></table>
     </section>
+
+    <!-- Rückfrage beim Entfernen einer Website -->
+    <dialog id="removeDialog" class="glass">
+      <h2 id="removeTitle">Website entfernen?</h2>
+      <p id="removeText" class="note"></p>
+      <label class="check tick"><input type="checkbox" id="removeDontAsk" /> Nicht mehr anzeigen</label>
+      <div class="dialog-actions">
+        <button type="button" id="removeCancel" autofocus>Abbrechen</button>
+        <button type="button" id="removeConfirm" class="danger">Entfernen</button>
+      </div>
+    </dialog>
 
     <script src="../shared/rules.js"></script>
     <script src="../shared/bubbles.js"></script>

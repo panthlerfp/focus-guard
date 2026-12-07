@@ -44,7 +44,9 @@ Die Freigabe gilt auch während der Abendruhe.
   Empfehlungen und Vorschlagsleisten. Auf YouTube zusätzlich Shorts, Endbildschirm und Autoplay;
   `youtube.com/shorts/…` wird als reguläres Video geöffnet. Suche und einzelne Inhalte bleiben nutzbar.
 - **Abendruhe:** Sonntag bis Freitag von 20:00 bis 06:00 Uhr sind alle Websites gesperrt, ausgenommen hinterlegte
-  Lernplattformen.
+  Lernplattformen. Alternativ: alle Websites ohne Ausnahme oder nur die eingeschränkten Websites sperren.
+- **Websites entfernen:** Jede Website in der Liste lässt sich über das X entfernen, nach einer Rückfrage
+  (abschaltbar mit „Nicht mehr anzeigen“). Bekannte Plattformen lassen sich über „Hinzufügen“ wieder aufnehmen.
 - **Bewusste Hürden:** 10 Sekunden Wartezeit vor jeder Freigabe, 10 Minuten Pause zwischen zwei Freigaben und
   höchstens sechs Freigaben pro Website und Tag.
 - **Statistik:** Übersicht über Anzahl, Dauer und Zweck der Freigaben von heute und den letzten sieben Tagen.

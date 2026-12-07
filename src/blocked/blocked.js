@@ -36,7 +36,9 @@ async function init() {
     ],
     night: [
       "Abendruhe",
-      "Bis " + settings.night.end + " Uhr sind nur die in den Einstellungen hinterlegten Lernplattformen erreichbar.",
+      settings.night.scope === "total"
+        ? "Bis " + settings.night.end + " Uhr sind alle Websites gesperrt."
+        : "Bis " + settings.night.end + " Uhr sind nur die in den Einstellungen hinterlegten Lernplattformen erreichbar.",
     ],
     gate: [groupName + " ist gesperrt", "Gib einen Zweck und eine Dauer an, um vorübergehend Zugriff zu erhalten."],
   };
