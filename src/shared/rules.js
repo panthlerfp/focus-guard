@@ -17,7 +17,7 @@ var FG = {};
 FG.UNLOCK_DELAY_MS = 24 * 60 * 60 * 1000;
 
 // Version der gespeicherten Einstellungen (für Anpassungen nach Updates).
-FG.SETTINGS_VERSION = 2;
+FG.SETTINGS_VERSION = 3;
 
 // Eingebaute Seitengruppen. Eigene Seiten kommen über settings.customSites dazu.
 FG.GROUPS = {
@@ -27,6 +27,14 @@ FG.GROUPS = {
   tiktok: { name: "TikTok", domains: ["tiktok.com"] },
   discord: { name: "Discord", domains: ["discord.com", "discord.gg", "discordapp.com"] },
   twitch: { name: "Twitch", domains: ["twitch.tv"] },
+  x: { name: "X", domains: ["x.com", "twitter.com"] },
+  bluesky: { name: "Bluesky", domains: ["bsky.app"] },
+  facebook: { name: "Facebook", domains: ["facebook.com", "fb.com", "fb.watch"] },
+  threads: { name: "Threads", domains: ["threads.net", "threads.com"] },
+  snapchat: { name: "Snapchat", domains: ["snapchat.com"] },
+  pinterest: { name: "Pinterest", domains: ["pinterest.com", "pinterest.de", "pin.it"] },
+  tumblr: { name: "Tumblr", domains: ["tumblr.com"] },
+  linkedin: { name: "LinkedIn", domains: ["linkedin.com"] },
 };
 
 // Jede Seite kann jeden Modus bekommen.
@@ -54,9 +62,33 @@ FG.DEFAULT_SETTINGS = {
     tiktok: "linksOnly",
     discord: "gate",
     twitch: "block",
+    x: "linksOnly",
+    bluesky: "linksOnly",
+    facebook: "linksOnly",
+    threads: "linksOnly",
+    snapchat: "linksOnly",
+    pinterest: "linksOnly",
+    tumblr: "linksOnly",
+    linkedin: "linksOnly",
   },
-  customSites: [], // eigene Seiten: [{ domain: "netflix.com", mode: "block" }]
-  hideFeeds: true, // Vorschläge, Feeds, Shorts ausblenden
+  customSites: [], // eigene Seiten: [{ domain: "website.com", mode: "block" }]
+  // Feeds und Empfehlungen pro Plattform ausblenden (true = ausblenden)
+  hideFeeds: {
+    youtube: true,
+    reddit: true,
+    instagram: true,
+    tiktok: true,
+    discord: false,
+    twitch: true,
+    x: true,
+    bluesky: true,
+    facebook: true,
+    threads: true,
+    snapchat: true,
+    pinterest: true,
+    tumblr: true,
+    linkedin: true,
+  },
   durations: [3, 5], // wählbare Freigabe-Dauern in Minuten
   purposes: ["Schule und Lernen", "Recherche", "Nachricht beantworten", "Pause"],
   waitSeconds: 10, // so lange muss man auf der Sperrseite warten
@@ -79,11 +111,12 @@ FG.EMPTY_STATE = {
   dayPasses: [], // [{ videoId, title, day: "2026-12-07", at }] – Videos für den ganzen Tag
   log: [], // [{ at, group, minutes, purpose }]
   pending: null, // { settings, requestedAt, reasons }
+  setupDone: false, // Ersteinrichtung abgeschlossen?
 };
 
 // ---------------------------------------------------------------- Hilfen
 
-/** "https://www.Moodle.de/kurs" -> "moodle.de" */
+/** "https://www.Website.com/seite" -> "website.com" */
 FG.normalizeDomain = function (text) {
   let d = String(text).trim().toLowerCase();
   d = d.replace(/^[a-z]+:\/\//, ""); // Protokoll weg
@@ -100,7 +133,7 @@ FG.matchesDomain = function (host, domain) {
 
 /**
  * Zu welcher Gruppe gehört ein Host?
- * Eingebaute Gruppen: "youtube", "reddit", …  Eigene Seiten: "site:netflix.com"
+ * Eingebaute Gruppen: "youtube", "reddit", …  Eigene Seiten: "site:website.com"
  */
 FG.groupOf = function (host, settings) {
   for (const [id, group] of Object.entries(FG.GROUPS)) {
@@ -214,6 +247,38 @@ FG.isDirectLink = function (group, url) {
         /^\/login/.test(path)
       );
 
+    case "x":
+      return /^\/\w+\/status\/\d+/.test(path) || /^\/i\/(?:flow|web\/status)\//.test(path) || /^\/login/.test(path);
+
+    case "bluesky":
+      return /^\/profile\/[^/]+\/post\/\w+/.test(path);
+
+    case "facebook":
+      return (
+        FG.matchesDomain(host, "fb.watch") ||
+        /\/(?:posts|videos|photos|permalink)\b/.test(path) ||
+        /^\/(?:permalink|photo|story)\.php/.test(path) ||
+        /^\/(?:watch|share)\/./.test(path) ||
+        (path === "/watch/" && url.searchParams.has("v")) ||
+        /^\/(?:login|checkpoint)/.test(path)
+      );
+
+    case "threads":
+      return /^\/@[\w.]+\/post\/[\w-]+/.test(path) || /^\/login/.test(path);
+
+    case "snapchat":
+      return /^\/(?:spotlight|t|add)\/[\w-]+/.test(path) || /^\/@[\w.-]+\/spotlight\/[\w-]+/.test(path);
+
+    case "pinterest":
+      return FG.matchesDomain(host, "pin.it") || /^\/pin\/[\w-]+/.test(path) || /^\/login/.test(path);
+
+    case "tumblr":
+      // blogname.tumblr.com/post/123 oder tumblr.com/blogname/123
+      return /\/post\/\d+/.test(path) || /^\/[\w-]+\/\d+/.test(path) || /^\/login/.test(path);
+
+    case "linkedin":
+      return /^\/(?:posts|pulse|jobs\/view)\//.test(path) || /^\/feed\/update\//.test(path) || /^\/(?:login|checkpoint|uas)/.test(path);
+
     case "twitch":
       return (
         FG.matchesDomain(host, "clips.twitch.tv") ||
@@ -256,7 +321,7 @@ FG.decide = function (urlString, settings, state, now = Date.now()) {
   // Shorts gibt es nicht: /shorts/ID wird als normales Video geöffnet (ohne Wisch-Feed).
   const allowOrRedirect = () => {
     const shorts = url.pathname.match(/^\/shorts\/([\w-]+)/);
-    if (group === "youtube" && settings.hideFeeds && shorts) {
+    if (group === "youtube" && settings.hideFeeds.youtube && shorts) {
       return { action: "redirect", to: "https://www.youtube.com/watch?v=" + shorts[1] };
     }
     return ALLOW;
@@ -351,7 +416,9 @@ FG.looserChanges = function (a, b) {
     }
   }
 
-  if (a.hideFeeds && !b.hideFeeds) r.push("Empfehlungen und Feeds wieder anzeigen");
+  for (const [id, group] of Object.entries(FG.GROUPS)) {
+    if (a.hideFeeds[id] && !b.hideFeeds[id]) r.push(group.name + ": Feeds und Empfehlungen wieder anzeigen");
+  }
   if (Math.max(...b.durations) > Math.max(...a.durations)) r.push("Längere Freigaben");
   if (b.waitSeconds < a.waitSeconds) r.push("Kürzere Wartezeit vor der Freigabe");
   if (b.cooldownMinutes < a.cooldownMinutes) r.push("Kürzere Pause zwischen Freigaben");
@@ -371,6 +438,21 @@ FG.looserChanges = function (a, b) {
   return r;
 };
 
+/**
+ * Vorlagen für die Ersteinrichtung.
+ *   standard: gängige soziale Netzwerke und Videoplattformen mit empfohlenen Einstellungen
+ *   empty:    keine Einschränkungen, alles wird selbst festgelegt
+ */
+FG.preset = function (name) {
+  const s = JSON.parse(JSON.stringify(FG.DEFAULT_SETTINGS));
+  if (name === "empty") {
+    for (const id of Object.keys(s.modes)) s.modes[id] = "off";
+    for (const id of Object.keys(s.hideFeeds)) s.hideFeeds[id] = false;
+    s.night.enabled = false;
+  }
+  return s;
+};
+
 /** Füllt fehlende Felder (z.B. nach einem Update) mit Standardwerten auf. */
 FG.withDefaults = function (settings) {
   const d = FG.DEFAULT_SETTINGS;
@@ -380,6 +462,13 @@ FG.withDefaults = function (settings) {
   s.modes = Object.assign({}, d.modes, s.modes);
   s.night = Object.assign({}, d.night, s.night);
   s.customSites = (s.customSites || []).slice();
+  // Bis Version 2 war hideFeeds ein einziger Schalter für alle Seiten
+  if (typeof s.hideFeeds === "boolean") {
+    const all = s.hideFeeds;
+    s.hideFeeds = {};
+    for (const id of Object.keys(FG.GROUPS)) s.hideFeeds[id] = all;
+  }
+  s.hideFeeds = Object.assign({}, d.hideFeeds, s.hideFeeds);
 
   // Update von Version 1: Reddit nur noch direkte Links, Discord mit Zweck & Timer,
   // "Weitere Seiten sperren" wird zu eigenen Seiten mit Modus "Komplett gesperrt".
@@ -388,6 +477,13 @@ FG.withDefaults = function (settings) {
     if (s.modes.discord === "block") s.modes.discord = "gate";
     for (const domain of s.extraBlocked || []) s.customSites.push({ domain, mode: "block" });
     delete s.extraBlocked;
+  }
+  // Update auf Version 3: Die neuen Plattformen bleiben bei bestehenden Installationen
+  // zunächst uneingeschränkt. Verschärfen geht in den Einstellungen sofort.
+  if (oldVersion < 3) {
+    for (const id of ["x", "bluesky", "facebook", "threads", "snapchat", "pinterest", "tumblr", "linkedin"]) {
+      if (!settings.modes || !settings.modes[id]) s.modes[id] = "off";
+    }
   }
   s.version = FG.SETTINGS_VERSION;
   return s;

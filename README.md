@@ -15,9 +15,17 @@ Jede Website erhält einen von vier Modi:
 | **Komplett gesperrt** | Kein Zugriff. |
 | **Nicht eingeschränkt** | Keine Einschränkung, nur die Abendruhe gilt. |
 
-Standardeinstellung: **YouTube, Discord** mit Zweck & Timer, **Reddit, Instagram, TikTok** nur direkte Links,
-**Twitch** komplett gesperrt. Weitere Websites lassen sich in den Einstellungen über **„Hinzufügen“** mit einem
-beliebigen Modus ergänzen.
+### Ersteinrichtung
+
+Beim ersten Start fragt Focus Guard, womit du beginnen möchtest:
+
+- **Standardpaket:** YouTube und Discord mit Zweck & Timer; Reddit, Instagram, TikTok, X, Bluesky, Facebook,
+  Threads, Snapchat, Pinterest, Tumblr und LinkedIn nur mit direkten Links; Twitch komplett gesperrt.
+  Feeds werden ausgeblendet, die Abendruhe ist aktiv.
+- **Leer beginnen:** Keine Vorgaben, alle Websites werden selbst festgelegt.
+
+Anschließend lässt sich alles anpassen. Bis zum Abschluss der Einrichtung gelten Änderungen sofort, ohne
+24-Stunden-Wartezeit. Weitere Websites lassen sich jederzeit über **„Hinzufügen“** mit einem beliebigen Modus ergänzen.
 
 ### Lernvideos (YouTube)
 
@@ -32,9 +40,9 @@ Die Freigabe gilt auch während der Abendruhe.
 
 ### Weitere Funktionen
 
-- **Empfehlungen ausblenden**, auch während einer Freigabe: YouTube-Startseite, Videovorschläge, Endbildschirm,
-  Shorts und Autoplay sowie die Vorschlagsleiste auf Reddit. Suche und einzelne Inhalte bleiben nutzbar.
-  `youtube.com/shorts/…` wird als reguläres Video geöffnet.
+- **Feeds ausblenden**, pro Plattform einstellbar und auch während einer Freigabe: Startseiten-Feeds,
+  Empfehlungen und Vorschlagsleisten. Auf YouTube zusätzlich Shorts, Endbildschirm und Autoplay;
+  `youtube.com/shorts/…` wird als reguläres Video geöffnet. Suche und einzelne Inhalte bleiben nutzbar.
 - **Abendruhe:** Sonntag bis Freitag von 20:00 bis 06:00 Uhr sind alle Websites gesperrt, ausgenommen hinterlegte
   Lernplattformen.
 - **Bewusste Hürden:** 10 Sekunden Wartezeit vor jeder Freigabe, 10 Minuten Pause zwischen zwei Freigaben und
@@ -81,18 +89,20 @@ Bei einer neuen Version vorher in `manifest.json` die `version` erhöhen (z.B. `
   Ohne Zugriff auf alle Seiten kann nichts gesperrt werden.
 - **Private Fenster:** Unter `about:addons` → Focus Guard → „In privaten Fenstern ausführen“ auf **Erlauben** stellen.
   Sonst ist ein privates Fenster ein Schlupfloch.
-- **Lernplattformen eintragen**, damit sie während der Abendruhe erreichbar bleiben (z. B. `moodle.de`, `office.com`).
+- **Lernplattformen eintragen**, damit sie während der Abendruhe erreichbar bleiben (z. B. `website.com`).
 
 ## Wie der Code aufgebaut ist
 
 ```
 manifest.json            Steckbrief des Add-ons: Name, Rechte, welche Dateien wo laufen
 src/shared/theme.js      Umschalter Hell/Dunkel
+src/shared/bubbles.js    Schwebende Farbblasen im Hintergrund
 src/shared/rules.js      Die Regeln: Darf diese URL gerade auf? Lockert diese Änderung?
 src/background.js        Läuft im Hintergrund, leitet gesperrte Seiten um, verwaltet Freigaben
 src/blocked/             Die Sperrseite (Zweck + Dauer wählen)
 src/options/             Die Einstellungsseite
-src/content/             Läuft direkt auf den Seiten: Feeds ausblenden, Countdown und Lernvideo-Schaltfläche anzeigen
+src/content/             Läuft direkt auf den Seiten: Feeds ausblenden (feeds.js, youtube.css, reddit.css),
+                         Countdown und Lernvideo-Schaltfläche anzeigen (banner.js)
 tests/rules.test.js      Tests für rules.js
 ```
 
@@ -106,13 +116,12 @@ npm test
 
 **Mit automatisch neu ladendem Firefox entwickeln:** `npm start` (startet Firefox mit einem frischen Profil und dem Add-on).
 
-### Wenn auf YouTube/Reddit wieder Vorschläge auftauchen
+### Wenn wieder Feeds oder Vorschläge auftauchen
 
-Die Seiten ändern ab und zu ihren Aufbau. Dann passen die CSS-Regeln in `src/content/youtube.css` bzw.
-`reddit.css` nicht mehr. So findest du den neuen Namen: Rechtsklick auf das störende Element →
+Die Plattformen ändern ab und zu ihren Aufbau. Dann passen die Regeln in `src/content/feeds.js`,
+`youtube.css` oder `reddit.css` nicht mehr. So findest du den neuen Namen: Rechtsklick auf das störende Element →
 „Untersuchen“ → den Tag-Namen oder die Klasse in die CSS-Datei eintragen.
 
 ## Ideen für später
 
 - Zweck-abhängige Regeln (bei „Schule“ z.B. nur Suche + ein Video)
-- Feeds auf Instagram/TikTok-Einzelseiten zusätzlich ausblenden

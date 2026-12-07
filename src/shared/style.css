@@ -19,10 +19,12 @@
   --glass-shadow: 0 10px 40px rgba(31, 38, 135, 0.14);
   --field: rgba(255, 255, 255, 0.55);
   --separator: rgba(60, 60, 67, 0.15);
-  --blob-1: #8ec5ff;
-  --blob-2: #ffb3d9;
-  --blob-3: #b9f3d0;
-  --blob-4: #ffd59e;
+  --bubble-1: #9cc9ff;
+  --bubble-2: #f6c1dd;
+  --bubble-3: #bfe8d2;
+  --bubble-4: #f8dcb4;
+  --bubble-5: #cfc6f5;
+  --bubble-opacity: 0.55;
   --page: #eef1f8;
 }
 /* Dunkelmodus: per Schalter (data-theme="dark") oder automatisch nach System */
@@ -37,10 +39,12 @@
     --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
     --field: rgba(255, 255, 255, 0.08);
     --separator: rgba(255, 255, 255, 0.12);
-    --blob-1: #1f4fa8;
-    --blob-2: #7a2a6b;
-    --blob-3: #155e4a;
-    --blob-4: #6b4a17;
+    --bubble-1: #2a4f8f;
+    --bubble-2: #6a3460;
+    --bubble-3: #1f5546;
+    --bubble-4: #5e4a2a;
+    --bubble-5: #433a7a;
+    --bubble-opacity: 0.45;
     --page: #0b0c10;
 }
 @media (prefers-color-scheme: dark) {
@@ -55,10 +59,12 @@
     --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
     --field: rgba(255, 255, 255, 0.08);
     --separator: rgba(255, 255, 255, 0.12);
-    --blob-1: #1f4fa8;
-    --blob-2: #7a2a6b;
-    --blob-3: #155e4a;
-    --blob-4: #6b4a17;
+    --bubble-1: #2a4f8f;
+    --bubble-2: #6a3460;
+    --bubble-3: #1f5546;
+    --bubble-4: #5e4a2a;
+    --bubble-5: #433a7a;
+    --bubble-opacity: 0.45;
     --page: #0b0c10;
   }
 }
@@ -74,25 +80,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Bunter, weicher Hintergrund, durch den das Glas schimmert */
-body::before {
-  content: "";
+/* Schwebende Farbblasen im Hintergrund (bewegt von bubbles.js) */
+#bubbles {
   position: fixed;
-  inset: -20%;
+  inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(40% 35% at 15% 20%, var(--blob-1), transparent 70%),
-    radial-gradient(35% 40% at 85% 15%, var(--blob-2), transparent 70%),
-    radial-gradient(45% 40% at 75% 85%, var(--blob-3), transparent 70%),
-    radial-gradient(35% 35% at 20% 85%, var(--blob-4), transparent 70%);
-  filter: blur(40px) saturate(140%);
-  animation: drift 40s ease-in-out infinite alternate;
+  overflow: hidden;
+  pointer-events: none;
 }
-@keyframes drift {
-  to { transform: translate(3%, -2%) rotate(6deg) scale(1.05); }
-}
-@media (prefers-reduced-motion: reduce) {
-  body::before { animation: none; }
+#bubbles .bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  filter: blur(30px);
+  opacity: var(--bubble-opacity);
+  will-change: transform;
 }
 
 h1, h2, h3 { line-height: 1.2; letter-spacing: -0.02em; }

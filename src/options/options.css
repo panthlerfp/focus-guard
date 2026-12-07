@@ -82,3 +82,30 @@ header { display: flex; justify-content: space-between; align-items: center; gap
   color: var(--text);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 2px 8px rgba(0, 0, 0, 0.12);
 }
+
+/* Ersteinrichtung */
+body:not(.setup) .only-setup,
+body.setup .no-setup { display: none !important; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.9rem; margin-top: 1rem; }
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  text-align: left;
+  padding: 1.1rem 1.2rem;
+  border-radius: 22px;
+  font-weight: 400;
+  white-space: normal;
+}
+.choice strong { font-size: 1.1rem; }
+.choice span { color: var(--muted); font-size: 0.92rem; line-height: 1.4; }
+.choice.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.choice.selected strong { color: var(--accent); }
+
+/* Spalte "Feeds ausblenden" */
+#sites-table th { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+#sites-table .feed { text-align: center; width: 6.5rem; }
+#sites-table th:nth-child(2) { text-align: right; }

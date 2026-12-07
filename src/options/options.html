@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
+    <div id="bubbles" aria-hidden="true"></div>
     <header>
       <div>
         <h1>Focus Guard</h1>
@@ -27,6 +28,26 @@
       <button id="grantPermission" class="primary">Zugriff erteilen</button>
     </section>
 
+    <!-- Ersteinrichtung: nur beim ersten Start sichtbar -->
+    <section id="setup" class="box glass only-setup">
+      <h2>Willkommen bei Focus Guard</h2>
+      <p class="note">
+        Wähle eine Ausgangsbasis. Anschließend kannst du jede Einstellung an deine Bedürfnisse anpassen. Während der
+        Ersteinrichtung gelten alle Einstellungen sofort, ohne Wartezeit.
+      </p>
+      <div class="choices">
+        <button type="button" class="choice" data-preset="standard">
+          <strong>Standardpaket</strong>
+          <span>Gängige soziale Netzwerke und Videoplattformen werden mit empfohlenen Einstellungen eingeschränkt.
+            Feeds werden ausgeblendet, die Abendruhe ist aktiv.</span>
+        </button>
+        <button type="button" class="choice" data-preset="empty">
+          <strong>Leer beginnen</strong>
+          <span>Keine Vorgaben. Du legst selbst fest, welche Websites eingeschränkt werden.</span>
+        </button>
+      </div>
+    </section>
+
     <!-- Offener Antrag zum Lockern -->
     <section id="pending" class="box glass warn" hidden>
       <h2>Offene Änderungsanfrage</h2>
@@ -44,9 +65,14 @@
     <form id="form">
       <section class="box glass">
         <h2>Websites</h2>
-        <table id="sites"></table>
+        <table id="sites-table">
+          <thead>
+            <tr><th>Website</th><th>Modus</th><th class="feed">Feeds ausblenden</th><th></th></tr>
+          </thead>
+          <tbody id="sites"></tbody>
+        </table>
         <div class="addsite">
-          <input type="text" id="newDomain" placeholder="Domain hinzufügen, z. B. netflix.com" />
+          <input type="text" id="newDomain" placeholder="website.com" />
           <select id="newMode"></select>
           <button type="button" id="addSite">Hinzufügen</button>
         </div>
@@ -54,7 +80,10 @@
           <strong>Zweck &amp; Timer:</strong> Zugriff nach Angabe eines Zwecks für eine begrenzte Zeit.
           <strong>Nur direkte Links:</strong> Einzelne Beiträge, Videos und Nachrichten sind erreichbar, Startseiten und Feeds nicht.
         </p>
-        <label class="check"><input type="checkbox" id="hideFeeds" /> Empfehlungen, Feeds, Shorts und Autoplay auf YouTube und Reddit ausblenden</label>
+        <p class="note">
+          <strong>Feeds ausblenden:</strong> Startseiten-Feeds, Empfehlungen und Vorschläge werden auch während einer
+          Freigabe ausgeblendet. Auf YouTube zusätzlich Shorts und Autoplay.
+        </p>
       </section>
 
       <section class="box glass">
@@ -79,21 +108,22 @@
         </div>
         <label class="check"><input type="radio" name="scope" value="all" /> Alle Websites sperren, ausgenommen Lernplattformen</label>
         <label class="check"><input type="radio" name="scope" value="consumer" /> Nur die oben eingeschränkten Websites sperren</label>
-        <label>Lernplattformen, die erreichbar bleiben (eine Domain pro Zeile, z. B. <code>moodle.de</code>)<textarea id="whitelist" rows="4"></textarea></label>
+        <label>Lernplattformen, die erreichbar bleiben (eine Domain pro Zeile, z. B. <code>website.com</code>)<textarea id="whitelist" rows="4"></textarea></label>
       </section>
 
       <div class="savebar glass">
-        <button type="submit" class="primary">Speichern</button>
+        <button type="submit" class="primary no-setup">Speichern</button>
+        <button type="submit" class="primary only-setup">Einrichtung abschließen</button>
         <span id="saveMessage"></span>
       </div>
-      <p class="note">
+      <p class="note no-setup">
         Strengere Einstellungen gelten sofort. Lockerungen, etwa eine Website freigeben, die Abendruhe verkürzen oder eine
         Lernplattform ergänzen, werden erst nach 24 Stunden und einer erneuten Bestätigung wirksam. Speichere Verschärfungen
         daher am besten getrennt von Lockerungen.
       </p>
     </form>
 
-    <section class="box glass">
+    <section class="box glass no-setup">
       <h2>Focus Guard deaktivieren</h2>
       <div id="disableArea">
         <p class="note">Für begründete Ausnahmen. Die Deaktivierung wird nach 24 Stunden und einer erneuten Bestätigung wirksam.</p>
@@ -105,7 +135,7 @@
       </div>
     </section>
 
-    <section class="box glass">
+    <section class="box glass no-setup">
       <h2>Statistik</h2>
       <h3>Heute</h3>
       <ul id="statsToday"></ul>
@@ -114,6 +144,7 @@
     </section>
 
     <script src="../shared/rules.js"></script>
+    <script src="../shared/bubbles.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

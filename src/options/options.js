@@ -2,6 +2,9 @@
  * options.js – Einstellungsseite.
  * Liest die Einstellungen, zeigt sie im Formular an und schickt Änderungen an
  * background.js. Dort wird entschieden: sofort übernehmen oder 24-h-Antrag.
+ *
+ * Beim ersten Start läuft hier die Ersteinrichtung: Man wählt "Standardpaket"
+ * oder "Leer beginnen", passt alles an und schließt ohne Wartezeit ab.
  */
 
 const $ = (id) => document.getElementById(id);
@@ -11,26 +14,41 @@ const CONFIRM_PHRASE = "ich will das wirklich";
 
 let current = null; // aktuelle Einstellungen
 let pendingTimer = null;
+let setupMode = false; // true, solange die Ersteinrichtung läuft
+
+// Plattformen ohne Feed (z. B. Discord) bekommen keinen Feed-Schalter
+const NO_FEED = ["discord"];
 
 // ------------------------------------------------------------ Anzeigen
 
 async function load() {
   const { settings, state } = await browser.runtime.sendMessage({ type: "getData" });
   current = settings;
+  setupMode = !state.setupDone;
+  document.body.classList.toggle("setup", setupMode);
+  checkPermission();
+
+  if (setupMode) {
+    // Formular erst nach der Wahl einer Vorlage zeigen
+    $("statusLine").textContent = "Ersteinrichtung";
+    $("statusLine").classList.remove("on");
+    $("pending").hidden = true;
+    $("form").hidden = !document.body.classList.contains("preset-chosen");
+    return;
+  }
+  $("form").hidden = false;
   fillForm(settings);
   showStatus(settings);
   showPending(state.pending);
   showStats(state.log);
-  checkPermission();
 }
 
 function fillForm(s) {
   // Seiten-Tabelle: eingebaute Seiten und eigene Seiten
   $("sites").replaceChildren();
-  for (const id of Object.keys(FG.GROUPS)) addSiteRow(id, FG.GROUPS[id].name, s.modes[id], false);
+  for (const id of Object.keys(FG.GROUPS)) addSiteRow(id, FG.GROUPS[id].name, s.modes[id], false, s.hideFeeds[id]);
   for (const site of s.customSites) addSiteRow(site.domain, site.domain, site.mode, true);
 
-  $("hideFeeds").checked = s.hideFeeds;
   $("durations").value = s.durations.join(", ");
   $("waitSeconds").value = s.waitSeconds;
   $("cooldownMinutes").value = s.cooldownMinutes;
@@ -64,12 +82,26 @@ function modeSelect(value) {
 }
 
 /** Eine Zeile in der Seiten-Tabelle. key = Gruppen-ID oder Domain. */
-function addSiteRow(key, label, mode, custom) {
+function addSiteRow(key, label, mode, custom, hideFeed) {
   const row = $("sites").insertRow();
   row.dataset.key = key;
   row.dataset.custom = custom ? "1" : "";
   row.insertCell().textContent = label;
   row.insertCell().append(modeSelect(mode));
+
+  // Schalter "Feeds ausblenden" (nur bei bekannten Plattformen mit Feed)
+  const feedCell = row.insertCell();
+  feedCell.className = "feed";
+  if (!custom && !NO_FEED.includes(key)) {
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.className = "feed-toggle";
+    box.checked = !!hideFeed;
+    box.title = "Feeds und Empfehlungen ausblenden";
+    box.setAttribute("aria-label", label + ": Feeds und Empfehlungen ausblenden");
+    feedCell.append(box);
+  }
+
   const cell = row.insertCell();
   if (custom) {
     const remove = document.createElement("button");
@@ -163,11 +195,17 @@ function lines(text) {
 
 function readForm() {
   const modes = {};
+  const hideFeeds = {};
   const customSites = [];
   for (const row of $("sites").rows) {
     const mode = row.querySelector("select").value;
-    if (row.dataset.custom) customSites.push({ domain: row.dataset.key, mode });
-    else modes[row.dataset.key] = mode;
+    if (row.dataset.custom) {
+      customSites.push({ domain: row.dataset.key, mode });
+    } else {
+      modes[row.dataset.key] = mode;
+      const toggle = row.querySelector(".feed-toggle");
+      hideFeeds[row.dataset.key] = toggle ? toggle.checked : false;
+    }
   }
 
   const durations = $("durations")
@@ -180,7 +218,7 @@ function readForm() {
     enabled: current.enabled,
     modes,
     customSites,
-    hideFeeds: $("hideFeeds").checked,
+    hideFeeds,
     durations: durations.length ? [...new Set(durations)].sort((a, b) => a - b) : current.durations,
     purposes: $("purposes").value.split("\n").map((x) => x.trim()).filter(Boolean),
     waitSeconds: Math.max(0, parseInt($("waitSeconds").value, 10) || 0),
@@ -200,13 +238,13 @@ function readForm() {
 
 // ------------------------------------------------------------ Aktionen
 
-// "+ Hinzufügen": neue Seite in die Tabelle (gespeichert wird erst mit "Speichern")
+// "Hinzufügen": neue Seite in die Tabelle (gespeichert wird erst mit "Speichern")
 for (const mode of FG.MODES) $("newMode").add(new Option(FG.MODE_LABELS[mode], mode));
 $("newMode").value = "block";
 $("addSite").addEventListener("click", () => {
   const domain = FG.normalizeDomain($("newDomain").value);
   if (!domain || !domain.includes(".")) {
-    $("saveMessage").textContent = "Bitte eine gültige Domain angeben, z. B. netflix.com.";
+    $("saveMessage").textContent = "Bitte eine gültige Domain angeben, z. B. website.com.";
     return;
   }
   const exists = [...$("sites").rows].some((r) => r.dataset.key === domain) || FG.groupOf(domain, { customSites: [] });
@@ -226,28 +264,25 @@ $("newDomain").addEventListener("keydown", (e) => {
 });
 
 async function submit(settings) {
+  // Ersteinrichtung: einmalig ohne Wartezeit übernehmen
+  if (setupMode) {
+    const res = await browser.runtime.sendMessage({ type: "completeSetup", settings });
+    if (!res.ok) {
+      $("saveMessage").textContent = res.error;
+      return;
+    }
+    document.body.classList.remove("preset-chosen");
+    await load();
+    $("saveMessage").textContent = "Einrichtung abgeschlossen. Focus Guard ist jetzt aktiv.";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
   const res = await browser.runtime.sendMessage({ type: "saveSettings", settings });
   $("saveMessage").textContent = res.applied
     ? "Einstellungen gespeichert."
     : "Die Änderung lockert die Einschränkungen und wurde als Anfrage gespeichert. Sie kann in 24 Stunden bestätigt werden.";
-  await // Darstellung: System / Hell / Dunkel
-function markTheme() {
-  for (const b of document.querySelectorAll("[data-theme-choice]")) {
-    const active = b.dataset.themeChoice === Theme.get();
-    b.classList.toggle("active", active);
-    b.setAttribute("aria-checked", active);
-  }
-}
-for (const b of document.querySelectorAll("[data-theme-choice]")) {
-  b.setAttribute("role", "radio");
-  b.addEventListener("click", () => {
-    Theme.set(b.dataset.themeChoice);
-    markTheme();
-  });
-}
-markTheme();
-
-load();
+  await load();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -272,52 +307,31 @@ $("confirmPending").addEventListener("click", async () => {
   const res = await browser.runtime.sendMessage({ type: "confirmPending" });
   $("saveMessage").textContent = res.ok ? "Änderungen übernommen." : res.error;
   $("confirmText").value = "";
-  // Darstellung: System / Hell / Dunkel
-function markTheme() {
-  for (const b of document.querySelectorAll("[data-theme-choice]")) {
-    const active = b.dataset.themeChoice === Theme.get();
-    b.classList.toggle("active", active);
-    b.setAttribute("aria-checked", active);
-  }
-}
-for (const b of document.querySelectorAll("[data-theme-choice]")) {
-  b.setAttribute("role", "radio");
-  b.addEventListener("click", () => {
-    Theme.set(b.dataset.themeChoice);
-    markTheme();
-  });
-}
-markTheme();
-
-load();
+  load();
 });
 
 $("cancelPending").addEventListener("click", async () => {
   await browser.runtime.sendMessage({ type: "cancelPending" });
-  // Darstellung: System / Hell / Dunkel
-function markTheme() {
-  for (const b of document.querySelectorAll("[data-theme-choice]")) {
-    const active = b.dataset.themeChoice === Theme.get();
-    b.classList.toggle("active", active);
-    b.setAttribute("aria-checked", active);
-  }
-}
-for (const b of document.querySelectorAll("[data-theme-choice]")) {
-  b.setAttribute("role", "radio");
-  b.addEventListener("click", () => {
-    Theme.set(b.dataset.themeChoice);
-    markTheme();
-  });
-}
-markTheme();
-
-load();
+  load();
 });
 
 $("grantPermission").addEventListener("click", async () => {
   await browser.permissions.request({ origins: ["<all_urls>"] });
   checkPermission();
 });
+
+// Ersteinrichtung: Vorlage wählen
+for (const b of document.querySelectorAll("[data-preset]")) {
+  b.addEventListener("click", () => {
+    const preset = FG.preset(b.dataset.preset);
+    current = preset;
+    fillForm(preset);
+    for (const other of document.querySelectorAll("[data-preset]")) other.classList.toggle("selected", other === b);
+    document.body.classList.add("preset-chosen");
+    $("form").hidden = false;
+    $("form").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
 
 // Darstellung: System / Hell / Dunkel
 function markTheme() {

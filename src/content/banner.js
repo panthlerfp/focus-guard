@@ -1,7 +1,7 @@
 /*
  * banner.js – läuft auf allen Seiten (zusammen mit rules.js).
  *   1. Schaltet das Ausblenden von Feeds ein (über ein Attribut am <html>-Element,
- *      die eigentlichen Regeln stehen in youtube.css / reddit.css).
+ *      die eigentlichen Regeln stehen in feeds.js, youtube.css und reddit.css).
  *   2. Zeigt während einer Freigabe einen Countdown oben rechts an.
  *   3. Auf YouTube-Videos: Knopf "Als Lernvideo freigeben", der das Video für den
  *      ganzen Tag freischaltet.
@@ -16,11 +16,16 @@
     const settings = FG.withDefaults(data.settings);
     const state = FG.withDefaultState(data.state);
 
-    if (settings.enabled && settings.hideFeeds) document.documentElement.setAttribute("data-focusguard", "on");
-    else document.documentElement.removeAttribute("data-focusguard");
-
     const url = new URL(location.href);
     const group = FG.groupOf(url.hostname.toLowerCase(), settings);
+
+    // Feeds ausblenden, wenn für diese Plattform eingeschaltet
+    // Alte Installationen kennen setupDone noch nicht und gelten als eingerichtet
+    const setupDone = data.state ? data.state.setupDone !== false : false;
+    const hide = settings.enabled && setupDone && group !== null && settings.hideFeeds[group] === true;
+    if (hide) document.documentElement.setAttribute("data-focusguard", "on");
+    else document.documentElement.removeAttribute("data-focusguard");
+    FGFeeds.apply(group, hide);
     const grant = group && state.grants[group];
     const activeGrant = grant && grant.until > Date.now() ? grant : null;
     const videoId = group === "youtube" ? FG.youtubeVideoId(url) : null;

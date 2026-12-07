@@ -19,6 +19,8 @@ async function load() {
       settings: FG.withDefaults(data.settings),
       state: FG.withDefaultState(data.state),
     };
+    // Installationen von vor der Ersteinrichtung gelten als eingerichtet
+    if (data.state && data.state.setupDone === undefined) cache.state.setupDone = true;
   }
   return cache;
 }
@@ -51,6 +53,8 @@ function blockedPageUrl(targetUrl, decision) {
 
 async function decideFor(url) {
   const { settings, state } = await load();
+  // Vor Abschluss der Ersteinrichtung wird nichts gesperrt
+  if (!state.setupDone) return { action: "allow" };
   return FG.decide(url, settings, state);
 }
 
@@ -161,6 +165,20 @@ async function addDayPass({ videoId, title }) {
 
 // ------------------------------------------------------------ Einstellungen
 
+/** Ersteinrichtung: Einstellungen einmalig ohne Wartezeit übernehmen. */
+async function completeSetup(newSettings) {
+  const { state } = await load();
+  if (state.setupDone) return { ok: false, error: "Die Ersteinrichtung wurde bereits abgeschlossen." };
+  const next = FG.withDefaults(newSettings);
+  next.enabled = true;
+  state.setupDone = true;
+  state.pending = null;
+  await saveState(state);
+  await saveSettings(next);
+  await enforceAllTabs();
+  return { ok: true };
+}
+
 async function requestSettings(newSettings) {
   const { settings, state } = await load();
   const next = FG.withDefaults(newSettings);
@@ -217,6 +235,8 @@ browser.runtime.onMessage.addListener(async (msg) => {
       return endGrant(msg.group);
     case "enforce":
       return enforceAllTabs();
+    case "completeSetup":
+      return completeSetup(msg.settings);
     case "saveSettings":
       return requestSettings(msg.settings);
     case "confirmPending":
@@ -253,7 +273,8 @@ browser.runtime.onInstalled.addListener(async (details) => {
   // Standardwerte speichern, ohne vorhandene Einstellungen zu überschreiben
   const { settings, state } = await load();
   await browser.storage.local.set({ settings, state });
-  if (details.reason === "install") browser.runtime.openOptionsPage();
+  // Beim ersten Installieren startet die Ersteinrichtung in den Einstellungen
+  if (details.reason === "install" || !state.setupDone) browser.runtime.openOptionsPage();
 });
 
 // Klick auf das Symbol in der Symbolleiste öffnet die Einstellungen
