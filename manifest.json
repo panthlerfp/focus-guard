@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Focus Guard",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Sperrt Konsum-Seiten, erlaubt kurze Freigaben mit Zweck und blendet Feeds aus.",
   "icons": {
     "48": "icons/icon.svg",
@@ -9,8 +9,8 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "focus-guard@local",
-      "strict_min_version": "140.0",
+      "id": "{0b13273a-1fe3-4aca-85c2-e44ab55804fb}",
+      "strict_min_version": "142.0",
       "data_collection_permissions": {
         "required": [
           "none"
