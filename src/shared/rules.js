@@ -78,7 +78,7 @@ FG.DEFAULT_SETTINGS = {
   dailyLimit: 6, // Freigaben pro Seite und Tag, 0 = unbegrenzt
   night: {
     enabled: true,
-    days: [1, 2, 3, 4, 5], // 0 = Sonntag, 1 = Montag, ... 6 = Samstag
+    days: [0, 1, 2, 3, 4, 5], // So–Fr abends (vor Schultagen). 0 = Sonntag, 1 = Montag, ... 6 = Samstag
     start: "20:00",
     end: "06:00",
     scope: "all", // "all" = alle Seiten, "consumer" = nur Konsum-Seiten

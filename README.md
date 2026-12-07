@@ -16,7 +16,7 @@ Außerdem:
 - **Feeds ausblenden, immer** (auch während einer Freigabe): YouTube-Startseite, Vorschläge neben dem Video,
   Endbildschirm, Shorts und Autoplay. Bei Reddit die Feeds auf Startseite, Popular und in Subreddits.
   Die Suche und einzelne Videos/Beiträge funktionieren weiter. `youtube.com/shorts/…` wird als normales Video geöffnet.
-- **Abendsperre:** Mo–Fr ab 20:00 bis 06:00 sind alle Webseiten gesperrt, außer deinen Schul-Tools.
+- **Abendsperre:** Sonntag bis Freitag ab 20:00 bis 06:00 am nächsten Morgen sind alle Webseiten gesperrt, außer deinen Schul-Tools.
 - **Reibung:** 10 Sekunden warten auf der Sperrseite, 10 Minuten Abklingzeit zwischen zwei Freigaben, höchstens 6 Freigaben pro Seite und Tag.
 - **Statistik:** Wie oft und wofür du heute und in den letzten 7 Tagen freigeschaltet hast.
 - **Einstellungen:** Alles oben lässt sich anpassen (Klick auf das Schild-Symbol in der Symbolleiste).

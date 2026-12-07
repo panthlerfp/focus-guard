@@ -10,6 +10,7 @@ const MON_DAY = new Date(2026, 11, 7, 15, 0).getTime();
 const MON_NIGHT = new Date(2026, 11, 7, 21, 0).getTime();
 const SAT_MORNING = new Date(2026, 11, 12, 5, 0).getTime(); // nach Freitagabend
 const SAT_NIGHT = new Date(2026, 11, 12, 21, 0).getTime();
+const SUN_NIGHT = new Date(2026, 11, 13, 21, 0).getTime();
 
 test("Discord und Twitch sind komplett gesperrt", () => {
   assert.equal(FG.decide("https://discord.com/channels/@me", S(), ST(), MON_DAY).reason, "block");
@@ -43,7 +44,7 @@ test("YouTube: Sperrseite, mit Freigabe erlaubt, Shorts werden umgeleitet", () =
   assert.equal(FG.decide("https://www.youtube.com/watch?v=abc", S(), st, MON_DAY + 120000).reason, "gate");
 });
 
-test("Abendsperre: werktags ab 20 Uhr alles gesperrt außer Schul-Tools", () => {
+test("Abendsperre: So–Fr ab 20 Uhr alles gesperrt außer Schul-Tools", () => {
   const s = S();
   s.whitelist = ["moodle.de"];
   assert.equal(FG.decide("https://example.org/", s, ST(), MON_DAY).action, "allow");
@@ -51,6 +52,7 @@ test("Abendsperre: werktags ab 20 Uhr alles gesperrt außer Schul-Tools", () => 
   assert.equal(FG.decide("https://schule.moodle.de/kurs", s, ST(), MON_NIGHT).action, "allow");
   assert.equal(FG.decide("https://example.org/", s, ST(), SAT_MORNING).reason, "night");
   assert.equal(FG.decide("https://example.org/", s, ST(), SAT_NIGHT).action, "allow");
+  assert.equal(FG.decide("https://example.org/", s, ST(), SUN_NIGHT).reason, "night");
 });
 
 test("Ausgeschaltet = alles erlaubt", () => {
