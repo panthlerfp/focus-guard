@@ -7,7 +7,7 @@ const params = new URLSearchParams(location.search);
 const target = params.get("u") || "";
 const reason = params.get("r") || "block";
 const group = params.get("g") || "";
-const groupName = FG.GROUPS[group] ? FG.GROUPS[group].name : safeHost(target);
+const groupName = group ? FG.groupName(group) : safeHost(target);
 
 const $ = (id) => document.getElementById(id);
 
@@ -30,10 +30,9 @@ async function init() {
 
   const texts = {
     block: [groupName + " ist gesperrt", "Diese Seite ist komplett gesperrt. Du schaffst das auch ohne. 💪"],
-    extra: [groupName + " ist gesperrt", "Du hast diese Seite in den Einstellungen komplett gesperrt."],
     linksOnly: [
       "Nur direkte Links",
-      "Bei " + groupName + " kannst du nur direkt geteilte Links zu einzelnen Posts oder Videos öffnen. Feed, Reels und Entdecken bleiben zu.",
+      "Bei " + groupName + " kannst du nur direkt geteilte Links zu einzelnen Beiträgen, Videos oder Nachrichten öffnen. Startseite und Feeds bleiben zu.",
     ],
     night: [
       "Feierabend für den Bildschirm 🌙",
@@ -47,6 +46,42 @@ async function init() {
   document.title = title + " – Focus Guard";
 
   if (reason === "gate") await setupGate(settings);
+  if (reason === "gate" && group === "youtube") await setupDoku(settings);
+}
+
+// Doku-Modus: Ist das Ziel ein einzelnes YouTube-Video, kann man es für heute freischalten.
+async function setupDoku(settings) {
+  let videoId = null;
+  try {
+    videoId = FG.youtubeVideoId(new URL(target));
+  } catch (e) {}
+  if (!videoId) {
+    $("youtubeHint").hidden = false;
+    return;
+  }
+
+  $("doku").hidden = false;
+  const info = await browser.runtime.sendMessage({ type: "gateInfo", group });
+  const usage = `Heute ${info.passesToday} von ${info.dayPassLimit} Doku-Freigaben genutzt.`;
+  if (info.passLimitReached) {
+    $("dokuNote").textContent = "Für heute sind alle Doku-Freigaben verbraucht. " + usage;
+    return;
+  }
+
+  let wait = settings.waitSeconds;
+  const tick = () => {
+    $("dokuNote").textContent = (wait > 0 ? `Kurz durchatmen … ${wait} s. ` : "") + usage;
+    $("dayPass").disabled = wait > 0;
+    if (wait-- > 0) setTimeout(tick, 1000);
+  };
+  tick();
+
+  $("dayPass").addEventListener("click", async () => {
+    $("dayPass").disabled = true;
+    const res = await browser.runtime.sendMessage({ type: "dayPass", videoId, title: "" });
+    if (res.ok) location.replace(target);
+    else $("dokuNote").textContent = res.error;
+  });
 }
 
 async function setupGate(settings) {

@@ -92,7 +92,7 @@ async function grantAccess({ group, minutes, purpose }) {
   const { settings, state } = await load();
   const now = Date.now();
 
-  if (settings.modes[group] !== "gate") return { ok: false, error: "Für diese Seite gibt es keine Freigaben." };
+  if (FG.modeOf(group, settings) !== "gate") return { ok: false, error: "Für diese Seite gibt es keine Freigaben." };
   if (!settings.durations.includes(minutes)) return { ok: false, error: "Diese Dauer ist nicht erlaubt." };
   if (!purpose || !purpose.trim()) return { ok: false, error: "Bitte gib einen Zweck an." };
 
@@ -123,6 +123,40 @@ async function endGrant(group) {
     await saveState(state);
   }
   await enforceAllTabs();
+}
+
+/**
+ * Doku-Modus: Ein YouTube-Video wird für den ganzen Tag freigeschaltet.
+ * So kann man pausieren, Notizen machen, und auch nach einem Absturz weiterschauen.
+ * Eine laufende Timer-Freigabe für YouTube wird dabei beendet: Es bleibt nur das eine Video offen.
+ */
+async function addDayPass({ videoId, title }) {
+  const { settings, state } = await load();
+  const now = Date.now();
+
+  if (!videoId || !/^[\w-]{6,20}$/.test(videoId)) return { ok: false, error: "Kein gültiges Video." };
+  const mode = settings.modes.youtube;
+  if (mode === "block" || mode === "off") return { ok: false, error: "Für YouTube gibt es gerade keine Doku-Freigaben." };
+
+  const info = FG.gateInfo("youtube", settings, state, now);
+  const today = FG.todayKey(now);
+  const already = state.dayPasses.some((p) => p.videoId === videoId && p.day === today);
+  if (!already) {
+    if (info.passLimitReached) return { ok: false, error: "Heute sind schon alle Doku-Freigaben verbraucht." };
+    state.dayPasses.push({ videoId, title: (title || "").slice(0, 120), day: today, at: now });
+    state.log.push({ at: now, group: "youtube", minutes: 0, purpose: "📌 Doku: " + (title || videoId), dayPass: true });
+  }
+  // Alte Tagesfreigaben aufräumen
+  state.dayPasses = state.dayPasses.filter((p) => p.day === today);
+
+  // Timer-Freigabe beenden: ab jetzt ist nur noch dieses Video offen
+  if (state.grants.youtube) {
+    state.lastUntil.youtube = Math.min(state.lastUntil.youtube || now, now);
+    delete state.grants.youtube;
+  }
+  await saveState(state);
+  await enforceAllTabs();
+  return { ok: true };
 }
 
 // ------------------------------------------------------------ Einstellungen
@@ -177,6 +211,8 @@ browser.runtime.onMessage.addListener(async (msg) => {
     }
     case "grant":
       return grantAccess(msg);
+    case "dayPass":
+      return addDayPass(msg);
     case "endGrant":
       return endGrant(msg.group);
     case "enforce":

@@ -37,6 +37,15 @@
       <section class="box">
         <h2>Seiten</h2>
         <table id="sites"></table>
+        <div class="addsite">
+          <input type="text" id="newDomain" placeholder="Weitere Seite, z.B. netflix.com" />
+          <select id="newMode"></select>
+          <button type="button" id="addSite">+ Hinzufügen</button>
+        </div>
+        <p class="note">
+          <strong>Zweck & Timer:</strong> Sperrseite, kurze Freigabe mit Countdown.
+          <strong>Nur direkte Links:</strong> einzelne Beiträge, Videos oder Nachrichten gehen, Startseite und Feeds nicht.
+        </p>
         <label class="check"><input type="checkbox" id="hideFeeds" /> Feeds, Vorschläge, Shorts und Autoplay auf YouTube und Reddit ausblenden</label>
       </section>
 
@@ -47,6 +56,7 @@
           <label>Wartezeit auf der Sperrseite (Sekunden)<input type="number" id="waitSeconds" min="0" max="300" /></label>
           <label>Abklingzeit zwischen Freigaben (Minuten)<input type="number" id="cooldownMinutes" min="0" max="600" /></label>
           <label>Freigaben pro Seite und Tag (0 = unbegrenzt)<input type="number" id="dailyLimit" min="0" max="100" /></label>
+          <label>📌 Doku-Videos pro Tag (ganzer Tag freigeschaltet)<input type="number" id="dayPassLimit" min="0" max="20" /></label>
         </div>
         <label>Zwecke zur Auswahl (einer pro Zeile)<textarea id="purposes" rows="4"></textarea></label>
       </section>
@@ -64,10 +74,6 @@
         <label>Schul-Tools, die abends erlaubt bleiben (eine Domain pro Zeile, z.B. <code>moodle.de</code>)<textarea id="whitelist" rows="4"></textarea></label>
       </section>
 
-      <section class="box">
-        <h2>Weitere Seiten komplett sperren</h2>
-        <label>Eine Domain pro Zeile, z.B. <code>netflix.com</code><textarea id="extraBlocked" rows="3"></textarea></label>
-      </section>
 
       <div class="savebar">
         <button type="submit" class="primary">Speichern</button>

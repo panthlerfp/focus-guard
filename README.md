@@ -5,16 +5,33 @@ Ein Firefox-Add-on gegen Doomscrolling. Es sperrt Konsum-Seiten nicht stumpf, so
 
 ## Was es kann
 
-| Seite | Standard |
+Jede Seite bekommt einen von vier Modi:
+
+| Modus | Was passiert |
 | --- | --- |
-| **YouTube, Reddit** | Sperrseite: Du wählst einen Zweck und eine Dauer (3 oder 5 min), dann läuft oben rechts ein Countdown. Danach wird wieder gesperrt. |
-| **Instagram, TikTok** | Nur direkt geteilte Links zu einzelnen Posts/Videos. Feed, Reels, Explore, For You bleiben zu. |
-| **Discord, Twitch** | Komplett gesperrt. |
+| **Zweck & Timer** | Sperrseite: Du wählst einen Zweck und eine Dauer (3 oder 5 min), dann läuft oben rechts ein Countdown. Danach wird wieder gesperrt. |
+| **Nur direkte Links** | Einzelne Beiträge, Videos oder Nachrichten per Link gehen. Startseite, Feeds, Reels, Explore bleiben zu. |
+| **Komplett gesperrt** | Kein Zugriff. |
+| **Nicht eingeschränkt** | Keine Sperre (nur die Abendsperre gilt). |
+
+Standard: **YouTube, Discord** = Zweck & Timer · **Reddit, Instagram, TikTok** = Nur direkte Links · **Twitch** = Komplett gesperrt.
+Über **„+ Hinzufügen“** in den Einstellungen kannst du beliebige weitere Seiten mit einem dieser Modi eintragen.
+
+### 📚 Doku-Modus (YouTube)
+
+Für lange Videos, die du für die Schule brauchst: Ein einzelnes Video lässt sich **für den ganzen Tag** freischalten.
+Du kannst pausieren, Notizen machen und auch nach einem Absturz, Strom- oder Internetausfall weiterschauen.
+Andere Videos und Vorschläge bleiben gesperrt. Standard: höchstens 3 Doku-Videos pro Tag.
+Die Freigabe gilt auch während der Abendsperre.
+
+- **Du hast den Link schon:** Link öffnen → auf der Sperrseite „Dieses Video für heute freischalten“.
+- **Du musst erst suchen:** Kurz mit Zweck & Timer freischalten, Video suchen und öffnen, dann oben rechts
+  auf **„📌 Doku für heute“** klicken. Der Timer endet damit, nur dieses Video bleibt offen.
 
 Außerdem:
 
 - **Feeds ausblenden, immer** (auch während einer Freigabe): YouTube-Startseite, Vorschläge neben dem Video,
-  Endbildschirm, Shorts und Autoplay. Bei Reddit die Feeds auf Startseite, Popular und in Subreddits.
+  Endbildschirm, Shorts und Autoplay. Bei Reddit die Seitenleiste mit Vorschlägen.
   Die Suche und einzelne Videos/Beiträge funktionieren weiter. `youtube.com/shorts/…` wird als normales Video geöffnet.
 - **Abendsperre:** Sonntag bis Freitag ab 20:00 bis 06:00 am nächsten Morgen sind alle Webseiten gesperrt, außer deinen Schul-Tools.
 - **Reibung:** 10 Sekunden warten auf der Sperrseite, 10 Minuten Abklingzeit zwischen zwei Freigaben, höchstens 6 Freigaben pro Seite und Tag.
@@ -70,7 +87,7 @@ src/shared/rules.js      Die Regeln: Darf diese URL gerade auf? Lockert diese Ä
 src/background.js        Läuft im Hintergrund, leitet gesperrte Seiten um, verwaltet Freigaben
 src/blocked/             Die Sperrseite (Zweck + Dauer wählen)
 src/options/             Die Einstellungsseite
-src/content/             Läuft direkt auf YouTube/Reddit: Feeds ausblenden, Countdown anzeigen
+src/content/             Läuft direkt auf den Seiten: Feeds ausblenden, Countdown und Doku-Knopf anzeigen
 tests/rules.test.js      Tests für rules.js
 ```
 
@@ -92,6 +109,5 @@ Die Seiten ändern ab und zu ihren Aufbau. Dann passen die CSS-Regeln in `src/co
 
 ## Ideen für später
 
-- Eigene Seiten mit Sperrseite + Timer (nicht nur komplett sperren)
 - Zweck-abhängige Regeln (bei „Schule“ z.B. nur Suche + ein Video)
 - Feeds auf Instagram/TikTok-Einzelseiten zusätzlich ausblenden

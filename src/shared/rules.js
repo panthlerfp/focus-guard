@@ -16,66 +16,53 @@ var FG = {};
 // Wie lange man auf das Lockern/Deaktivieren warten muss.
 FG.UNLOCK_DELAY_MS = 24 * 60 * 60 * 1000;
 
-// Seitengruppen. "modes" = welche Modi man in den Einstellungen wählen kann.
+// Version der gespeicherten Einstellungen (für Anpassungen nach Updates).
+FG.SETTINGS_VERSION = 2;
+
+// Eingebaute Seitengruppen. Eigene Seiten kommen über settings.customSites dazu.
 FG.GROUPS = {
-  youtube: {
-    name: "YouTube",
-    domains: ["youtube.com", "youtu.be", "youtube-nocookie.com"],
-    modes: ["gate", "block", "off"],
-  },
-  reddit: {
-    name: "Reddit",
-    domains: ["reddit.com", "redd.it"],
-    modes: ["gate", "block", "off"],
-  },
-  instagram: {
-    name: "Instagram",
-    domains: ["instagram.com"],
-    modes: ["linksOnly", "block", "off"],
-  },
-  tiktok: {
-    name: "TikTok",
-    domains: ["tiktok.com"],
-    modes: ["linksOnly", "block", "off"],
-  },
-  discord: {
-    name: "Discord",
-    domains: ["discord.com", "discord.gg", "discordapp.com"],
-    modes: ["block", "off"],
-  },
-  twitch: {
-    name: "Twitch",
-    domains: ["twitch.tv"],
-    modes: ["block", "off"],
-  },
+  youtube: { name: "YouTube", domains: ["youtube.com", "youtu.be", "youtube-nocookie.com"] },
+  reddit: { name: "Reddit", domains: ["reddit.com", "redd.it"] },
+  instagram: { name: "Instagram", domains: ["instagram.com"] },
+  tiktok: { name: "TikTok", domains: ["tiktok.com"] },
+  discord: { name: "Discord", domains: ["discord.com", "discord.gg", "discordapp.com"] },
+  twitch: { name: "Twitch", domains: ["twitch.tv"] },
 };
+
+// Jede Seite kann jeden Modus bekommen.
+FG.MODES = ["block", "gate", "linksOnly", "off"];
 
 FG.MODE_LABELS = {
   block: "Komplett gesperrt",
-  gate: "Sperrseite mit Zweck & Timer",
+  gate: "Zweck & Timer",
   linksOnly: "Nur direkte Links",
   off: "Nicht eingeschränkt",
 };
 
 // Je höher, desto strenger. Wird zum Erkennen von "Lockern" gebraucht.
+// "Zweck & Timer" und "Nur direkte Links" zählen gleich streng,
+// zwischen den beiden darf man also jederzeit wechseln.
 FG.MODE_STRENGTH = { off: 0, gate: 1, linksOnly: 1, block: 2 };
 
 FG.DEFAULT_SETTINGS = {
+  version: FG.SETTINGS_VERSION,
   enabled: true,
   modes: {
     youtube: "gate",
-    reddit: "gate",
+    reddit: "linksOnly",
     instagram: "linksOnly",
     tiktok: "linksOnly",
-    discord: "block",
+    discord: "gate",
     twitch: "block",
   },
+  customSites: [], // eigene Seiten: [{ domain: "netflix.com", mode: "block" }]
   hideFeeds: true, // Vorschläge, Feeds, Shorts ausblenden
   durations: [3, 5], // wählbare Freigabe-Dauern in Minuten
   purposes: ["Schule / Doku", "Recherche", "Nachricht beantworten", "Kurze Pause"],
   waitSeconds: 10, // so lange muss man auf der Sperrseite warten
   cooldownMinutes: 10, // Pause zwischen zwei Freigaben derselben Seite
   dailyLimit: 6, // Freigaben pro Seite und Tag, 0 = unbegrenzt
+  dayPassLimit: 3, // YouTube-Videos, die man pro Tag für den ganzen Tag freischalten kann
   night: {
     enabled: true,
     days: [0, 1, 2, 3, 4, 5], // So–Fr abends (vor Schultagen). 0 = Sonntag, 1 = Montag, ... 6 = Samstag
@@ -84,12 +71,12 @@ FG.DEFAULT_SETTINGS = {
     scope: "all", // "all" = alle Seiten, "consumer" = nur Konsum-Seiten
   },
   whitelist: [], // Schul-Tools, die abends erlaubt bleiben
-  extraBlocked: [], // eigene Seiten, die immer komplett gesperrt sind
 };
 
 FG.EMPTY_STATE = {
   grants: {}, // { youtube: { until, since, minutes, purpose } }
   lastUntil: {}, // Ende der letzten Freigabe pro Gruppe (für Abklingzeit)
+  dayPasses: [], // [{ videoId, title, day: "2026-12-07", at }] – Videos für den ganzen Tag
   log: [], // [{ at, group, minutes, purpose }]
   pending: null, // { settings, requestedAt, reasons }
 };
@@ -111,11 +98,30 @@ FG.matchesDomain = function (host, domain) {
   return host === domain || host.endsWith("." + domain);
 };
 
-FG.groupOf = function (host) {
+/**
+ * Zu welcher Gruppe gehört ein Host?
+ * Eingebaute Gruppen: "youtube", "reddit", …  Eigene Seiten: "site:netflix.com"
+ */
+FG.groupOf = function (host, settings) {
   for (const [id, group] of Object.entries(FG.GROUPS)) {
     if (group.domains.some((d) => FG.matchesDomain(host, d))) return id;
   }
+  for (const site of settings.customSites) {
+    if (FG.matchesDomain(host, site.domain)) return "site:" + site.domain;
+  }
   return null;
+};
+
+FG.groupName = function (id) {
+  if (FG.GROUPS[id]) return FG.GROUPS[id].name;
+  if (id && id.startsWith("site:")) return id.slice(5);
+  return id || "Diese Seite";
+};
+
+FG.modeOf = function (id, settings) {
+  if (FG.GROUPS[id]) return settings.modes[id] || "off";
+  const site = settings.customSites.find((s) => "site:" + s.domain === id);
+  return site ? site.mode : "off";
 };
 
 FG.toMinutes = function (hhmm) {
@@ -142,31 +148,84 @@ FG.isNight = function (night, date) {
   return FG.isNightAt(night, date.getDay(), date.getHours() * 60 + date.getMinutes());
 };
 
+/** Video-ID aus einer YouTube-Adresse, sonst null. */
+FG.youtubeVideoId = function (url) {
+  const host = url.hostname.toLowerCase();
+  if (FG.matchesDomain(host, "youtu.be")) return url.pathname.slice(1).split("/")[0] || null;
+  if (FG.matchesDomain(host, "youtube.com")) {
+    if (url.pathname === "/watch") return url.searchParams.get("v");
+    const m = url.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]+)/);
+    if (m) return m[1];
+  }
+  return null;
+};
+
+/** Hat dieses Video heute eine Tagesfreigabe (Doku-Modus)? */
+FG.hasDayPass = function (url, state, now) {
+  const id = FG.youtubeVideoId(url);
+  if (!id) return false;
+  const today = FG.todayKey(now);
+  return state.dayPasses.some((p) => p.videoId === id && p.day === today);
+};
+
 /** Ist das ein direkter Link auf einen einzelnen Post/ein einzelnes Video? */
 FG.isDirectLink = function (group, url) {
   const host = url.hostname.toLowerCase();
   const path = url.pathname;
 
-  if (group === "instagram") {
-    return (
-      /^\/(?:[\w.]+\/)?(?:p|reel|tv)\/[\w-]+\/?$/.test(path) || // Post / Reel
-      /^\/(?:accounts|challenge)\//.test(path) // Login muss gehen
-    );
-  }
+  switch (group) {
+    case "youtube":
+      return FG.youtubeVideoId(url) !== null;
 
-  if (group === "tiktok") {
-    if (FG.matchesDomain(host, "vm.tiktok.com") || FG.matchesDomain(host, "vt.tiktok.com")) {
-      return true; // Kurzlinks leiten auf das eigentliche Video weiter
-    }
-    return (
-      /^\/@[\w.-]+\/(?:video|photo)\/\d+\/?$/.test(path) ||
-      /^\/t\/[\w-]+\/?$/.test(path) ||
-      /^\/embed\/v2\/\d+/.test(path) ||
-      /^\/login/.test(path)
-    );
-  }
+    case "reddit":
+      return (
+        // redd.it-Kurzlinks, Bilder (i.redd.it) und Videos (v.redd.it)
+        host === "redd.it" ||
+        FG.matchesDomain(host, "i.redd.it") ||
+        FG.matchesDomain(host, "v.redd.it") ||
+        FG.matchesDomain(host, "preview.redd.it") ||
+        /\/comments\/\w+/.test(path) || // einzelner Beitrag
+        /^\/(?:r\/\w+\/)?s\/\w+/.test(path) || // geteilter Link (/r/x/s/abc)
+        /^\/(?:login|register|account|settings|media)/.test(path)
+      );
 
-  return false;
+    case "instagram":
+      return (
+        /^\/(?:[\w.]+\/)?(?:p|reel|tv)\/[\w-]+\/?$/.test(path) || // Post / Reel
+        /^\/(?:accounts|challenge)\//.test(path) // Login muss gehen
+      );
+
+    case "tiktok":
+      if (FG.matchesDomain(host, "vm.tiktok.com") || FG.matchesDomain(host, "vt.tiktok.com")) {
+        return true; // Kurzlinks leiten auf das eigentliche Video weiter
+      }
+      return (
+        /^\/@[\w.-]+\/(?:video|photo)\/\d+\/?$/.test(path) ||
+        /^\/t\/[\w-]+\/?$/.test(path) ||
+        /^\/embed\/v2\/\d+/.test(path) ||
+        /^\/login/.test(path)
+      );
+
+    case "discord":
+      return (
+        (FG.matchesDomain(host, "discord.gg") && path.length > 1) || // Einladung
+        /^\/invite\/\w+/.test(path) ||
+        /^\/channels\/[\w@]+\/\d+\/\d+/.test(path) || // Link auf eine einzelne Nachricht
+        /^\/login/.test(path)
+      );
+
+    case "twitch":
+      return (
+        FG.matchesDomain(host, "clips.twitch.tv") ||
+        /^\/videos\/\d+/.test(path) ||
+        /^\/\w+\/clip\//.test(path) ||
+        /^\/login/.test(path)
+      );
+
+    default:
+      // Eigene Seiten: alles außer der Startseite
+      return path !== "/" && path !== "";
+  }
 };
 
 // --------------------------------------------------------------- decide()
@@ -176,7 +235,7 @@ FG.isDirectLink = function (group, url) {
  * Ergebnis:
  *   { action: "allow" }
  *   { action: "redirect", to }                 – z.B. Shorts -> normales Video
- *   { action: "block", reason, group }         – reason: block | gate | linksOnly | night | extra
+ *   { action: "block", reason, group }         – reason: block | gate | linksOnly | night
  */
 FG.decide = function (urlString, settings, state, now = Date.now()) {
   const ALLOW = { action: "allow" };
@@ -191,40 +250,40 @@ FG.decide = function (urlString, settings, state, now = Date.now()) {
   if (!settings.enabled) return ALLOW;
 
   const host = url.hostname.toLowerCase();
-  const group = FG.groupOf(host);
-  const extra = settings.extraBlocked.some((d) => FG.matchesDomain(host, d));
+  const group = FG.groupOf(host, settings);
+  const mode = group ? FG.modeOf(group, settings) : "off";
 
-  // 1) Abendsperre
-  if (FG.isNight(settings.night, new Date(now))) {
-    const whitelisted = settings.whitelist.some((d) => FG.matchesDomain(host, d));
-    const affected = settings.night.scope === "all" || group !== null || extra;
-    if (affected && !whitelisted) return { action: "block", reason: "night", group };
-  }
-
-  // 2) Eigene Sperrliste
-  if (extra) return { action: "block", reason: "extra", group };
-
-  // 3) Bekannte Seitengruppen
-  if (!group) return ALLOW;
-  const mode = settings.modes[group] || "off";
-
-  if (mode === "off") return ALLOW;
-  if (mode === "block") return { action: "block", reason: "block", group };
-
-  if (mode === "linksOnly") {
-    return FG.isDirectLink(group, url) ? ALLOW : { action: "block", reason: "linksOnly", group };
-  }
-
-  if (mode === "gate") {
-    const grant = state.grants[group];
-    if (!grant || grant.until <= now) return { action: "block", reason: "gate", group };
-
-    // Shorts gibt es nicht: /shorts/ID wird als normales Video geöffnet (ohne Wisch-Feed).
+  // Shorts gibt es nicht: /shorts/ID wird als normales Video geöffnet (ohne Wisch-Feed).
+  const allowOrRedirect = () => {
     const shorts = url.pathname.match(/^\/shorts\/([\w-]+)/);
     if (group === "youtube" && settings.hideFeeds && shorts) {
       return { action: "redirect", to: "https://www.youtube.com/watch?v=" + shorts[1] };
     }
     return ALLOW;
+  };
+
+  // 1) Doku-Tagesfreigabe: gilt den ganzen Tag, auch abends (ist ja für die Schule)
+  if (FG.hasDayPass(url, state, now)) return allowOrRedirect();
+
+  // 2) Abendsperre
+  if (FG.isNight(settings.night, new Date(now))) {
+    const whitelisted = settings.whitelist.some((d) => FG.matchesDomain(host, d));
+    const affected = settings.night.scope === "all" || mode !== "off";
+    if (affected && !whitelisted) return { action: "block", reason: "night", group };
+  }
+
+  // 3) Seitengruppen
+  if (mode === "off") return ALLOW;
+  if (mode === "block") return { action: "block", reason: "block", group };
+
+  if (mode === "linksOnly") {
+    return FG.isDirectLink(group, url) ? allowOrRedirect() : { action: "block", reason: "linksOnly", group };
+  }
+
+  if (mode === "gate") {
+    const grant = state.grants[group];
+    if (!grant || grant.until <= now) return { action: "block", reason: "gate", group };
+    return allowOrRedirect();
   }
 
   return ALLOW;
@@ -240,11 +299,20 @@ FG.todayKey = function (date) {
 /** Prüft, ob gerade eine neue Freigabe für `group` erlaubt ist. */
 FG.gateInfo = function (group, settings, state, now = Date.now()) {
   const today = FG.todayKey(now);
-  const usedToday = state.log.filter((e) => e.group === group && FG.todayKey(e.at) === today).length;
+  const usedToday = state.log.filter((e) => e.group === group && !e.dayPass && FG.todayKey(e.at) === today).length;
   const lastUntil = state.lastUntil[group] || 0;
   const cooldownLeftMs = Math.max(0, lastUntil + settings.cooldownMinutes * 60000 - now);
   const limitReached = settings.dailyLimit > 0 && usedToday >= settings.dailyLimit;
-  return { usedToday, dailyLimit: settings.dailyLimit, cooldownLeftMs, limitReached };
+  const passesToday = state.dayPasses.filter((p) => p.day === today).length;
+  return {
+    usedToday,
+    dailyLimit: settings.dailyLimit,
+    cooldownLeftMs,
+    limitReached,
+    passesToday,
+    dayPassLimit: settings.dayPassLimit,
+    passLimitReached: passesToday >= settings.dayPassLimit,
+  };
 };
 
 // ------------------------------------------------------- looserChanges()
@@ -265,12 +333,21 @@ function nightMinutesOfWeek(night) {
  */
 FG.looserChanges = function (a, b) {
   const r = [];
+  const strength = (mode) => FG.MODE_STRENGTH[mode] || 0;
 
-  if (a.enabled && !b.enabled) r.push("Focus Guard deaktivieren");
+  if (a.enabled && !b.enabled) r.push("Focus Guard ausschalten");
 
   for (const [id, group] of Object.entries(FG.GROUPS)) {
-    if (FG.MODE_STRENGTH[b.modes[id]] < FG.MODE_STRENGTH[a.modes[id]]) {
+    if (strength(b.modes[id]) < strength(a.modes[id])) {
       r.push(group.name + ": " + FG.MODE_LABELS[a.modes[id]] + " → " + FG.MODE_LABELS[b.modes[id]]);
+    }
+  }
+
+  for (const site of a.customSites) {
+    const now = b.customSites.find((s) => s.domain === site.domain);
+    const newMode = now ? now.mode : "off";
+    if (strength(newMode) < strength(site.mode)) {
+      r.push(site.domain + ": " + FG.MODE_LABELS[site.mode] + " → " + (now ? FG.MODE_LABELS[newMode] : "entfernt"));
     }
   }
 
@@ -281,6 +358,7 @@ FG.looserChanges = function (a, b) {
 
   const limit = (x) => (x === 0 ? Infinity : x);
   if (limit(b.dailyLimit) > limit(a.dailyLimit)) r.push("Mehr Freigaben pro Tag");
+  if (b.dayPassLimit > a.dayPassLimit) r.push("Mehr Doku-Tagesfreigaben");
 
   const nightA = nightMinutesOfWeek(a.night);
   const nightB = nightMinutesOfWeek(b.night);
@@ -290,18 +368,28 @@ FG.looserChanges = function (a, b) {
   const added = b.whitelist.filter((d) => !a.whitelist.includes(d));
   if (added.length) r.push("Neue erlaubte Schul-Tools: " + added.join(", "));
 
-  const removed = a.extraBlocked.filter((d) => !b.extraBlocked.includes(d));
-  if (removed.length) r.push("Nicht mehr gesperrt: " + removed.join(", "));
-
   return r;
 };
 
 /** Füllt fehlende Felder (z.B. nach einem Update) mit Standardwerten auf. */
 FG.withDefaults = function (settings) {
   const d = FG.DEFAULT_SETTINGS;
+  // Gespeicherte Einstellungen ohne Versionsnummer stammen aus Version 1
+  const oldVersion = settings ? settings.version || 1 : FG.SETTINGS_VERSION;
   const s = Object.assign({}, d, settings || {});
   s.modes = Object.assign({}, d.modes, s.modes);
   s.night = Object.assign({}, d.night, s.night);
+  s.customSites = (s.customSites || []).slice();
+
+  // Update von Version 1: Reddit nur noch direkte Links, Discord mit Zweck & Timer,
+  // "Weitere Seiten sperren" wird zu eigenen Seiten mit Modus "Komplett gesperrt".
+  if (oldVersion < 2) {
+    if (s.modes.reddit === "gate") s.modes.reddit = "linksOnly";
+    if (s.modes.discord === "block") s.modes.discord = "gate";
+    for (const domain of s.extraBlocked || []) s.customSites.push({ domain, mode: "block" });
+    delete s.extraBlocked;
+  }
+  s.version = FG.SETTINGS_VERSION;
   return s;
 };
 

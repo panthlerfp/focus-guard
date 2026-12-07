@@ -25,24 +25,17 @@ async function load() {
 }
 
 function fillForm(s) {
-  // Seiten-Tabelle
-  const table = $("sites");
-  table.replaceChildren();
-  for (const [id, group] of Object.entries(FG.GROUPS)) {
-    const row = table.insertRow();
-    row.insertCell().textContent = group.name;
-    const select = document.createElement("select");
-    select.id = "mode-" + id;
-    for (const mode of group.modes) select.add(new Option(FG.MODE_LABELS[mode], mode));
-    select.value = s.modes[id];
-    row.insertCell().append(select);
-  }
+  // Seiten-Tabelle: eingebaute Seiten und eigene Seiten
+  $("sites").replaceChildren();
+  for (const id of Object.keys(FG.GROUPS)) addSiteRow(id, FG.GROUPS[id].name, s.modes[id], false);
+  for (const site of s.customSites) addSiteRow(site.domain, site.domain, site.mode, true);
 
   $("hideFeeds").checked = s.hideFeeds;
   $("durations").value = s.durations.join(", ");
   $("waitSeconds").value = s.waitSeconds;
   $("cooldownMinutes").value = s.cooldownMinutes;
   $("dailyLimit").value = s.dailyLimit;
+  $("dayPassLimit").value = s.dayPassLimit;
   $("purposes").value = s.purposes.join("\n");
 
   $("nightEnabled").checked = s.night.enabled;
@@ -61,7 +54,31 @@ function fillForm(s) {
   $("nightEnd").value = s.night.end;
   document.querySelector(`input[name="scope"][value="${s.night.scope}"]`).checked = true;
   $("whitelist").value = s.whitelist.join("\n");
-  $("extraBlocked").value = s.extraBlocked.join("\n");
+}
+
+function modeSelect(value) {
+  const select = document.createElement("select");
+  for (const mode of FG.MODES) select.add(new Option(FG.MODE_LABELS[mode], mode));
+  select.value = value;
+  return select;
+}
+
+/** Eine Zeile in der Seiten-Tabelle. key = Gruppen-ID oder Domain. */
+function addSiteRow(key, label, mode, custom) {
+  const row = $("sites").insertRow();
+  row.dataset.key = key;
+  row.dataset.custom = custom ? "1" : "";
+  row.insertCell().textContent = label;
+  row.insertCell().append(modeSelect(mode));
+  const cell = row.insertCell();
+  if (custom) {
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "✕";
+    remove.title = "Entfernen (lockert die Sperre, gilt erst nach 24 h)";
+    remove.addEventListener("click", () => row.remove());
+    cell.append(remove);
+  }
 }
 
 function showStatus(s) {
@@ -102,7 +119,6 @@ function showPending(pending) {
 }
 
 function showStats(log) {
-  const name = (g) => (FG.GROUPS[g] ? FG.GROUPS[g].name : g);
   const today = FG.todayKey(Date.now());
 
   const todayEntries = log.filter((e) => FG.todayKey(e.at) === today);
@@ -111,7 +127,8 @@ function showStats(log) {
       ? todayEntries.map((e) => {
           const li = document.createElement("li");
           const time = new Date(e.at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-          li.textContent = `${time} · ${name(e.group)} · ${e.minutes} min · ${e.purpose}`;
+          const length = e.dayPass ? "ganzer Tag" : e.minutes + " min";
+          li.textContent = `${time} · ${FG.groupName(e.group)} · ${length} · ${e.purpose}`;
           return li;
         })
       : [Object.assign(document.createElement("li"), { textContent: "Noch keine Freigaben heute. 👍" })])
@@ -145,7 +162,12 @@ function lines(text) {
 
 function readForm() {
   const modes = {};
-  for (const id of Object.keys(FG.GROUPS)) modes[id] = $("mode-" + id).value;
+  const customSites = [];
+  for (const row of $("sites").rows) {
+    const mode = row.querySelector("select").value;
+    if (row.dataset.custom) customSites.push({ domain: row.dataset.key, mode });
+    else modes[row.dataset.key] = mode;
+  }
 
   const durations = $("durations")
     .value.split(",")
@@ -153,14 +175,17 @@ function readForm() {
     .filter((x) => x > 0 && x <= 120);
 
   return {
+    version: current.version,
     enabled: current.enabled,
     modes,
+    customSites,
     hideFeeds: $("hideFeeds").checked,
     durations: durations.length ? [...new Set(durations)].sort((a, b) => a - b) : current.durations,
     purposes: $("purposes").value.split("\n").map((x) => x.trim()).filter(Boolean),
     waitSeconds: Math.max(0, parseInt($("waitSeconds").value, 10) || 0),
     cooldownMinutes: Math.max(0, parseInt($("cooldownMinutes").value, 10) || 0),
     dailyLimit: Math.max(0, parseInt($("dailyLimit").value, 10) || 0),
+    dayPassLimit: Math.max(0, parseInt($("dayPassLimit").value, 10) || 0),
     night: {
       enabled: $("nightEnabled").checked,
       days: [...$("nightDays").querySelectorAll("input:checked")].map((b) => Number(b.value)),
@@ -169,11 +194,35 @@ function readForm() {
       scope: document.querySelector('input[name="scope"]:checked').value,
     },
     whitelist: lines($("whitelist").value),
-    extraBlocked: lines($("extraBlocked").value),
   };
 }
 
 // ------------------------------------------------------------ Aktionen
+
+// "+ Hinzufügen": neue Seite in die Tabelle (gespeichert wird erst mit "Speichern")
+for (const mode of FG.MODES) $("newMode").add(new Option(FG.MODE_LABELS[mode], mode));
+$("newMode").value = "block";
+$("addSite").addEventListener("click", () => {
+  const domain = FG.normalizeDomain($("newDomain").value);
+  if (!domain || !domain.includes(".")) {
+    $("saveMessage").textContent = "Bitte eine Domain wie netflix.com eingeben.";
+    return;
+  }
+  const exists = [...$("sites").rows].some((r) => r.dataset.key === domain) || FG.groupOf(domain, { customSites: [] });
+  if (exists) {
+    $("saveMessage").textContent = domain + " ist schon in der Liste.";
+    return;
+  }
+  addSiteRow(domain, domain, $("newMode").value, true);
+  $("newDomain").value = "";
+  $("saveMessage").textContent = "Hinzugefügt. Jetzt noch speichern.";
+});
+$("newDomain").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    $("addSite").click();
+  }
+});
 
 async function submit(settings) {
   const res = await browser.runtime.sendMessage({ type: "saveSettings", settings });

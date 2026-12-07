@@ -12,9 +12,61 @@ const SAT_MORNING = new Date(2026, 11, 12, 5, 0).getTime(); // nach Freitagabend
 const SAT_NIGHT = new Date(2026, 11, 12, 21, 0).getTime();
 const SUN_NIGHT = new Date(2026, 11, 13, 21, 0).getTime();
 
-test("Discord und Twitch sind komplett gesperrt", () => {
-  assert.equal(FG.decide("https://discord.com/channels/@me", S(), ST(), MON_DAY).reason, "block");
+test("Twitch ist komplett gesperrt, Discord hat Zweck & Timer", () => {
   assert.equal(FG.decide("https://www.twitch.tv/", S(), ST(), MON_DAY).reason, "block");
+  assert.equal(FG.decide("https://discord.com/channels/@me", S(), ST(), MON_DAY).reason, "gate");
+  const st = ST();
+  st.grants.discord = { until: MON_DAY + 60000 };
+  assert.equal(FG.decide("https://discord.com/channels/@me", S(), st, MON_DAY).action, "allow");
+});
+
+test("Reddit: nur direkte Links", () => {
+  assert.equal(FG.decide("https://www.reddit.com/", S(), ST(), MON_DAY).reason, "linksOnly");
+  assert.equal(FG.decide("https://www.reddit.com/r/popular/", S(), ST(), MON_DAY).reason, "linksOnly");
+  assert.equal(FG.decide("https://www.reddit.com/r/de/", S(), ST(), MON_DAY).reason, "linksOnly");
+  assert.equal(FG.decide("https://www.reddit.com/r/de/comments/abc123/titel/", S(), ST(), MON_DAY).action, "allow");
+  assert.equal(FG.decide("https://www.reddit.com/r/de/s/AbCdEf", S(), ST(), MON_DAY).action, "allow");
+  assert.equal(FG.decide("https://i.redd.it/bild.jpg", S(), ST(), MON_DAY).action, "allow");
+});
+
+test("Eigene Seiten mit allen Modi", () => {
+  const s = S();
+  s.customSites = [
+    { domain: "netflix.com", mode: "block" },
+    { domain: "9gag.com", mode: "linksOnly" },
+    { domain: "news.example", mode: "gate" },
+  ];
+  assert.equal(FG.decide("https://www.netflix.com/browse", s, ST(), MON_DAY).reason, "block");
+  assert.equal(FG.decide("https://9gag.com/", s, ST(), MON_DAY).reason, "linksOnly");
+  assert.equal(FG.decide("https://9gag.com/gag/abc", s, ST(), MON_DAY).action, "allow");
+  assert.equal(FG.decide("https://news.example/", s, ST(), MON_DAY).reason, "gate");
+  const st = ST();
+  st.grants["site:news.example"] = { until: MON_DAY + 60000 };
+  assert.equal(FG.decide("https://news.example/", s, st, MON_DAY).action, "allow");
+});
+
+test("Doku-Tagesfreigabe: genau ein Video, ganzer Tag, auch abends", () => {
+  const st = ST();
+  st.dayPasses = [{ videoId: "doku123abc", day: FG.todayKey(MON_DAY) }];
+  assert.equal(FG.decide("https://www.youtube.com/watch?v=doku123abc&t=120", S(), st, MON_DAY).action, "allow");
+  assert.equal(FG.decide("https://youtu.be/doku123abc", S(), st, MON_DAY).action, "allow");
+  assert.equal(FG.decide("https://www.youtube.com/watch?v=doku123abc", S(), st, MON_NIGHT).action, "allow");
+  assert.equal(FG.decide("https://www.youtube.com/watch?v=anderes", S(), st, MON_DAY).reason, "gate");
+  assert.equal(FG.decide("https://www.youtube.com/", S(), st, MON_DAY).reason, "gate");
+  // am nächsten Tag nicht mehr
+  assert.equal(FG.decide("https://www.youtube.com/watch?v=doku123abc", S(), st, MON_DAY + 86400000).reason, "gate");
+});
+
+test("Update von Version 1 übernimmt die neuen Standards", () => {
+  const old = { enabled: true, modes: { reddit: "gate", discord: "block" }, extraBlocked: ["netflix.com"] };
+  const s = FG.withDefaults(old);
+  assert.equal(s.modes.reddit, "linksOnly");
+  assert.equal(s.modes.discord, "gate");
+  assert.deepEqual(s.customSites, [{ domain: "netflix.com", mode: "block" }]);
+  assert.equal(s.version, 2);
+  // Version 2 wird nicht nochmal verändert
+  const again = FG.withDefaults(Object.assign({}, s, { modes: Object.assign({}, s.modes, { discord: "block" }) }));
+  assert.equal(again.modes.discord, "block");
 });
 
 test("Instagram: nur direkte Links", () => {
@@ -76,6 +128,17 @@ test("Verschärfen ist sofort erlaubt, Lockern nicht", () => {
   looser.durations = [3, 5, 15];
   looser.enabled = false;
   assert.equal(FG.looserChanges(a, looser).length, 4);
+
+  // Eigene Seite hinzufügen = strenger, entfernen = lockerer
+  const withSite = S();
+  withSite.customSites = [{ domain: "netflix.com", mode: "block" }];
+  assert.deepEqual(FG.looserChanges(a, withSite), []);
+  assert.equal(FG.looserChanges(withSite, a).length, 1);
+
+  // Zwischen "Zweck & Timer" und "Nur direkte Links" wechseln ist frei
+  const switched = S();
+  switched.modes.reddit = "gate";
+  assert.deepEqual(FG.looserChanges(a, switched), []);
 });
 
 test("Abklingzeit und Tageslimit", () => {

@@ -1,60 +1,101 @@
 /*
- * banner.js – läuft auf YouTube und Reddit.
+ * banner.js – läuft auf allen Seiten (zusammen mit rules.js).
  *   1. Schaltet das Ausblenden von Feeds ein (über ein Attribut am <html>-Element,
  *      die eigentlichen Regeln stehen in youtube.css / reddit.css).
  *   2. Zeigt während einer Freigabe einen Countdown oben rechts an.
+ *   3. Auf YouTube-Videos: Knopf "📌 Doku für heute", der das Video für den
+ *      ganzen Tag freischaltet.
  */
 (function () {
-  const host = location.hostname;
-  const group = host.endsWith("youtube.com") ? "youtube" : "reddit";
-
   let banner = null;
   let timer = null;
+  let lastUrl = location.href;
 
   async function refresh() {
-    const { settings, state } = await browser.storage.local.get(["settings", "state"]);
-    const hide = !settings || settings.hideFeeds !== false;
-    if (hide) document.documentElement.setAttribute("data-focusguard", "on");
+    const data = await browser.storage.local.get(["settings", "state"]);
+    const settings = FG.withDefaults(data.settings);
+    const state = FG.withDefaultState(data.state);
+
+    if (settings.enabled && settings.hideFeeds) document.documentElement.setAttribute("data-focusguard", "on");
     else document.documentElement.removeAttribute("data-focusguard");
 
-    const grant = state && state.grants && state.grants[group];
+    const url = new URL(location.href);
+    const group = FG.groupOf(url.hostname.toLowerCase(), settings);
+    const grant = group && state.grants[group];
+    const activeGrant = grant && grant.until > Date.now() ? grant : null;
+    const videoId = group === "youtube" ? FG.youtubeVideoId(url) : null;
+    const pinned = videoId !== null && FG.hasDayPass(url, state, Date.now());
+
     clearInterval(timer);
-    if (grant && grant.until > Date.now()) {
-      showBanner(grant);
-    } else if (banner) {
-      banner.remove();
+    if (!settings.enabled || (!activeGrant && !pinned)) {
+      if (banner) banner.remove();
       banner = null;
+      return;
     }
+    render({ group, grant: activeGrant, videoId, pinned });
   }
 
-  function showBanner(grant) {
+  function el(tag, className, text) {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  function render({ group, grant, videoId, pinned }) {
     if (!banner) {
-      banner = document.createElement("div");
+      banner = el("div");
       banner.id = "focusguard-banner";
-      banner.innerHTML = '<span class="fg-time"></span><span class="fg-purpose"></span><button type="button">Beenden</button>';
-      banner.querySelector("button").addEventListener("click", () => {
-        browser.runtime.sendMessage({ type: "endGrant", group });
-      });
       // document.body gibt es bei document_start evtl. noch nicht
       (document.body || document.documentElement).append(banner);
     }
-    banner.querySelector(".fg-purpose").textContent = grant.purpose;
+    banner.replaceChildren();
+    banner.classList.remove("fg-urgent");
 
-    const tick = () => {
-      const left = grant.until - Date.now();
-      if (left <= 0) {
-        clearInterval(timer);
-        browser.runtime.sendMessage({ type: "enforce" });
-        return;
+    if (pinned) banner.append(el("span", "fg-pinned", "📌 Doku – heute freigeschaltet"));
+
+    if (grant) {
+      const time = el("span", "fg-time");
+      banner.append(time, el("span", "fg-purpose", grant.purpose));
+
+      if (videoId && !pinned) {
+        const pin = el("button", "", "📌 Doku für heute");
+        pin.title = "Dieses Video bleibt heute offen, auch nach Ablauf des Timers";
+        pin.addEventListener("click", async () => {
+          const title = document.title.replace(/\s*-\s*YouTube$/, "");
+          const res = await browser.runtime.sendMessage({ type: "dayPass", videoId, title });
+          if (!res.ok) pin.textContent = res.error;
+        });
+        banner.append(pin);
       }
-      const s = Math.ceil(left / 1000);
-      banner.querySelector(".fg-time").textContent = "⏳ " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-      banner.classList.toggle("fg-urgent", s <= 60);
-    };
-    tick();
-    timer = setInterval(tick, 1000);
+
+      const end = el("button", "", "Beenden");
+      end.addEventListener("click", () => browser.runtime.sendMessage({ type: "endGrant", group }));
+      banner.append(end);
+
+      const tick = () => {
+        const left = grant.until - Date.now();
+        if (left <= 0) {
+          clearInterval(timer);
+          browser.runtime.sendMessage({ type: "enforce" });
+          return;
+        }
+        const s = Math.ceil(left / 1000);
+        time.textContent = "⏳ " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+        banner.classList.toggle("fg-urgent", s <= 60);
+      };
+      tick();
+      timer = setInterval(tick, 1000);
+    }
   }
 
   browser.storage.onChanged.addListener(refresh);
+  // Seiten wie YouTube wechseln die Adresse ohne Neuladen -> nachsehen
+  setInterval(() => {
+    if (location.href !== lastUrl) {
+      lastUrl = location.href;
+      refresh();
+    }
+  }, 500);
   refresh();
 })();

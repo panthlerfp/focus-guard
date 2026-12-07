@@ -24,3 +24,4 @@
   font: inherit;
   cursor: pointer;
 }
+#focusguard-banner .fg-pinned { font-weight: 600; }
